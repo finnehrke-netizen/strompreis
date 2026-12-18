@@ -365,6 +365,7 @@ html:not(.js) .flagge { margin: 84px 0 34px var(--rand); transform: none !import
   .terrassen .name { grid-template-columns: minmax(0, 1fr); padding-right: 8px; font-size: clamp(11.5px, 1.75vw, 14px); }
   .terrassen .name .ic { margin-bottom: 3px; }
 }
+@media (max-width: 412px) { .kopf nav a:last-child { display: none; } }     /* „Methode“ steht auch im Fuß */
 /* flache Fenster, etwa das Telefon im Querformat */
 @media (max-height: 520px) and (min-width: 641px) {
   .buehne { --himmel-tief: 46px; --land: 150px; --luft: 16px; --abstand: 18px; }
@@ -376,6 +377,7 @@ html:not(.js) .flagge { margin: 84px 0 34px var(--rand); transform: none !import
   :root { --n: 6; }
   .rahmen { --rand: 16px; }
   .kopf nav a:first-child { display: none; }
+  .fuss nav { flex-wrap: wrap; }
   .kopf-tag { left: calc(var(--rand) + 26px); transform: translateY(-50%) translateY(6px); padding: 5px 10px; }
   .kopf.mit-tag .kopf-tag { transform: translateY(-50%); }
   .kopf.mit-tag .marke-name { opacity: 0; }     /* nur unsichtbar: der Link behält seinen Namen */
@@ -524,6 +526,22 @@ mark.fehlt { padding: 0 4px; background: rgba(255, 196, 0, .3); color: inherit; 
 .vergleich tspan { font: 700 20px/1 var(--norm); }
 .felder { display: block; width: 100%; height: auto; }
 
+/* Smart Home: Vorlagen zum Kopieren */
+.text code { font: .93em/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; overflow-wrap: anywhere; }
+.vorlage { position: relative; max-width: 860px; }
+.vorlage pre { max-height: 420px; margin: 0; padding: 16px 18px; overflow: auto; background: var(--flaeche); border-radius: 10px; tab-size: 2; }
+.vorlage code { font-size: 13px; overflow-wrap: normal; }
+.vorlage b { padding: 1px 4px; border-radius: 4px; background: color-mix(in srgb, var(--sonne) 42%, var(--flaeche)); font-weight: 700; }
+.vorlage button { all: unset; position: absolute; top: 10px; right: 18px; min-width: 4.4em; padding: 5px 12px; border: 1px solid var(--linie3); border-radius: 999px; background: var(--grund);
+  font-size: 13px; font-weight: 600; text-align: center; cursor: pointer; transition: border-color .15s; }
+.vorlage button[hidden] { display: none; }
+.vorlage button:hover { border-color: var(--text); }
+.vorlage button:focus-visible, .vorlage pre:focus-visible { outline: 2px solid var(--blau); outline-offset: 2px; }
+.text .werte { max-width: 860px; margin: 20px 0 0; }
+.werte div { display: grid; grid-template-columns: minmax(0, 23em) minmax(0, 1fr); gap: 2px 24px; padding: 9px 0; border-top: 1px solid var(--linie); }
+.werte dd { margin: 0; }
+.text .werte + p { margin-top: 28px; }
+
 /* Terrassen je Vorhersagetag */
 .zeitraum svg { display: block; width: 100%; overflow: visible; shape-rendering: crispEdges; }
 .zeitraum text { font: 700 22px/1 var(--norm); fill: var(--text); }
@@ -546,6 +564,9 @@ mark.fehlt { padding: 0 4px; background: rgba(255, 196, 0, .3); color: inherit; 
   .zeitraum { padding-top: 10px; }
   .text section > div > :is(p, ul):first-child { padding-top: 0; }
   .zeitraum li { font-size: 12px; }
+  .vorlage pre { margin: 0 calc(-1 * var(--rand)); padding: 14px var(--rand); border-radius: 0; max-height: 340px; }
+  .vorlage button { right: 0; }
+  .werte div { display: block; }
   .zeitraum .t-name { transform: translateY(-9px); }
 }
 @media (prefers-contrast: more) { .t-regel-rand { fill: var(--text); } .t-leer { stroke: var(--text); } }

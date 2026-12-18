@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'inline-speculation-rules'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://finnehrke.goatcounter.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Smart Home · Strompreis-Vorhersage</title>
+<meta name="description" content="Börsenstrompreise und Vorhersage für fünf Tage in Home Assistant und evcc: fertige Vorlagen, ohne Konto und Schlüssel.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f8f9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0c1319" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="de_DE">
+<meta property="og:title" content="Smart Home · Strompreis-Vorhersage">
+<meta property="og:description" content="Börsenstrompreise und Vorhersage für fünf Tage in Home Assistant und evcc: fertige Vorlagen, ohne Konto und Schlüssel.">
+<link rel="canonical" href="https://strompreisvorschau.de/smarthome/">
+<meta property="og:url" content="https://strompreisvorschau.de/smarthome/">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../stil.css?v=8e7556fa8a">
+<script type="speculationrules">{"prefetch":[{"where":{"href_matches":"/*"},"eagerness":"moderate"}]}</script>
+<script src="../zaehler.js?v=8e7556fa8a" data-ziel="https://finnehrke.goatcounter.com/count" defer></script>
+</head>
+<body>
+<a class="sprung" href="#inhalt">Zum Inhalt</a>
+<svg class="sprite" aria-hidden="true"><symbol id="i-wind" viewBox="0 0 24 24"><path d="M3 8h10.5a2.5 2.5 0 1 0-2.5-2.5"/><path d="M3 12h15.5a2.5 2.5 0 1 1-2.5 2.5"/><path d="M3 16h8"/></symbol><symbol id="i-sonne" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol><symbol id="i-verbrauch" viewBox="0 0 24 24"><path d="M9 3v5M15 3v5"/><path d="M6.5 8h11v3.5a5.5 5.5 0 0 1-11 0z"/><path d="M12 17v4"/></symbol><symbol id="i-markt" viewBox="0 0 24 24"><path d="M3 20h18"/><path d="M4 20v-9l5 3.2V11l5 3.2V5h4.5v15"/></symbol><symbol id="i-rest" viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.3" class="voll"/><circle cx="12" cy="12" r="1.3" class="voll"/><circle cx="18" cy="12" r="1.3" class="voll"/></symbol><symbol id="i-basis" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></symbol><symbol id="i-kurve" viewBox="0 0 24 24"><path d="M3 17l5-6 4 3.5 4-6.5 5 4.5"/></symbol></svg>
+<header class="kopf">
+<div class="kopf-innen rahmen">
+<a class="marke" href="../"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" class="m-himmel"/><path d="M0 17C5 17 6 23 11 23S19 9 24 9S29 13 32 14V24A8 8 0 0 1 24 32H8A8 8 0 0 1 0 24Z" class="m-tal"/><path d="M16.6 17C18.8 13 20.6 9 24 9S29 13 32 14V17Z" class="m-gipfel"/><path d="M11 6V20.5" class="m-stab"/><circle cx="11" cy="23" r="2.6" class="m-fuss"/></svg><span class="marke-name">Strompreis-Vorhersage</span></a>
+<nav aria-label="Hauptmenü"><a href="../">Vorhersage</a><a href="../smarthome/" aria-current="page">Smart Home</a><a href="../methode/">Methode</a></nav>
+</div>
+</header>
+<main id="inhalt" class="rahmen">
+<article class="text">
+<h1>Strompreise im Smart Home</h1>
+<section><h2>Endpreis</h2><div>
+<p hidden data-nur-mit-skript>Börsenpreis × 1,19 + <label class="feld"><input id="aufschlag" class="aufschlag" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="19,0" aria-label="Aufschlag in Cent pro Kilowattstunde, inklusive Mehrwertsteuer"><span aria-hidden="true">ct</span></label> für Netzentgelte, Steuern und Umlagen</p>
+<noscript><p>Börsenpreis × 1,19 + 19,0 ct für Netzentgelte, Steuern und Umlagen</p></noscript>
+</div></section>
+<section><h2>Home Assistant</h2><div>
+<p>In <code>configuration.yaml</code> einfügen und Home Assistant neu starten:</p>
+<div class="vorlage"><button type="button" hidden aria-label="Vorlage für Home Assistant kopieren">Kopieren</button><pre tabindex="0" role="region" aria-label="Vorlage für Home Assistant"><code>rest:
+  - resource: https://strompreisvorschau.de/daten/smarthome.json
+    scan_interval: 1800
+    sensor:
+      - name: Strompreis Daten
+        unique_id: strompreisvorschau_daten
+        device_class: timestamp
+        value_template: "{{ value_json.stand }}"
+        json_attributes: [start, fest_bis, preise]
+
+template:
+  - sensor:
+      - name: Strompreis
+        unique_id: strompreisvorschau_jetzt
+        unit_of_measurement: ct/kWh
+        state_class: measurement
+        availability: "{{ has_value('sensor.strompreis_daten') }}"
+        state: &gt;
+          {% set preise = state_attr('sensor.strompreis_daten', 'preise') %}
+          {% set start = state_attr('sensor.strompreis_daten', 'start') | as_datetime %}
+          {% set jetzt = ((now() - start).total_seconds() // 900) | int %}
+          {{ (preise[jetzt] * 1.19 + <b data-wert="brutto">19.0</b>) | round(1) }}
+
+      - name: Strompreis bester Start heute
+        unique_id: strompreisvorschau_start_heute
+        device_class: timestamp
+        availability: "{{ has_value('sensor.strompreis_daten') }}"
+        state: &gt;
+          {% set stunden = 3 %}
+          {% set preise = state_attr('sensor.strompreis_daten', 'preise') %}
+          {% set start = state_attr('sensor.strompreis_daten', 'start') | as_datetime %}
+          {% set von = ((today_at('00:00') - start).total_seconds() // 900) | int %}
+          {% set bis = ((today_at('00:00') + timedelta(days=1) - start).total_seconds() // 900) | int %}
+          {% set n = stunden * 4 %}
+          {% set best = namespace(summe=999999, i=von) %}
+          {% for i in range(von, bis - n + 1) %}
+            {% set summe = preise[i:i + n] | sum %}
+            {% if summe &lt; best.summe %}
+              {% set best.summe = summe %}
+              {% set best.i = i %}
+            {% endif %}
+          {% endfor %}
+          {{ start + timedelta(minutes=15 * best.i) }}
+
+      - name: Strompreis bester Start
+        unique_id: strompreisvorschau_start
+        device_class: timestamp
+        availability: "{{ has_value('sensor.strompreis_daten') }}"
+        state: &gt;
+          {% set stunden = 3 %}
+          {% set preise = state_attr('sensor.strompreis_daten', 'preise') %}
+          {% set start = state_attr('sensor.strompreis_daten', 'start') | as_datetime %}
+          {% set jetzt = ((now() - start).total_seconds() // 900) | int %}
+          {% set n = stunden * 4 %}
+          {% set best = namespace(summe=999999, i=jetzt) %}
+          {% for i in range(jetzt, preise | length - n + 1) %}
+            {% set summe = preise[i:i + n] | sum %}
+            {% if summe &lt; best.summe %}
+              {% set best.summe = summe %}
+              {% set best.i = i %}
+            {% endif %}
+          {% endfor %}
+          {{ start + timedelta(minutes=15 * best.i) }}
+
+  - binary_sensor:
+      - name: Strompreis niedrig
+        unique_id: strompreisvorschau_niedrig
+        availability: "{{ has_value('sensor.strompreis_daten') }}"
+        state: &gt;
+          {% set stunden = 4 %}
+          {% set preise = state_attr('sensor.strompreis_daten', 'preise') %}
+          {% set start = state_attr('sensor.strompreis_daten', 'start') | as_datetime %}
+          {% set jetzt = ((now() - start).total_seconds() // 900) | int %}
+          {% set von = ((today_at('00:00') - start).total_seconds() // 900) | int %}
+          {% set bis = ((today_at('00:00') + timedelta(days=1) - start).total_seconds() // 900) | int %}
+          {{ preise[jetzt] &lt;= (preise[von:bis] | sort)[stunden * 4 - 1] }}</code></pre></div><dl class="werte"><div><dt><code>sensor.strompreis</code></dt><dd>Preis jetzt in ct/kWh</dd></div><div><dt><code>binary_sensor.strompreis_niedrig</code></dt><dd>an in den 4 günstigsten Stunden des Tages</dd></div><div><dt><code>sensor.strompreis_bester_start_heute</code></dt><dd>Beginn der günstigsten 3 Stunden von heute</dd></div><div><dt><code>sensor.strompreis_bester_start</code></dt><dd>Beginn der günstigsten 3 Stunden der nächsten 5 Tage</dd></div></dl>
+<p>Geräte schalten, zum Beispiel Warmwasser und Waschmaschine:</p>
+<div class="vorlage"><button type="button" hidden aria-label="Beispiel für Automationen kopieren">Kopieren</button><pre tabindex="0" role="region" aria-label="Beispiel für Automationen"><code>automation:
+  - alias: Warmwasser bei niedrigem Strompreis
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.strompreis_niedrig
+      - trigger: homeassistant
+        event: start
+    conditions: "{{ has_value('binary_sensor.strompreis_niedrig') }}"
+    actions:
+      - action: switch.turn_{{ states('binary_sensor.strompreis_niedrig') }}
+        target:
+          entity_id: switch.warmwasser
+
+  - alias: Waschmaschine zur günstigsten Zeit
+    triggers:
+      - trigger: time
+        at: sensor.strompreis_bester_start_heute
+    actions:
+      - action: switch.turn_on
+        target:
+          entity_id: switch.waschmaschine</code></pre></div>
+</div></section>
+<section><h2>evcc</h2><div>
+<p>Tarif hinzufügen → Netzbezugstarif hinzufügen → Benutzerdefiniertes Gerät:</p>
+<div class="vorlage"><button type="button" hidden aria-label="Vorlage für die evcc-Oberfläche kopieren">Kopieren</button><pre tabindex="0" role="region" aria-label="Vorlage für die evcc-Oberfläche"><code>forecast:
+  source: http
+  uri: https://strompreisvorschau.de/daten/evcc.json
+charges: <b data-wert="netto">0.160</b> # Aufschlag ohne Mehrwertsteuer, €/kWh
+tax: 0.19</code></pre></div>
+<p>Oder in <code>evcc.yaml</code>:</p>
+<div class="vorlage"><button type="button" hidden aria-label="Vorlage für evcc.yaml kopieren">Kopieren</button><pre tabindex="0" role="region" aria-label="Vorlage für evcc.yaml"><code>tariffs:
+  grid:
+    type: custom
+    forecast:
+      source: http
+      uri: https://strompreisvorschau.de/daten/evcc.json
+    charges: <b data-wert="netto">0.160</b> # Aufschlag ohne Mehrwertsteuer, €/kWh
+    tax: 0.19</code></pre></div>
+</div></section>
+<section><h2>Andere Systeme</h2><div>
+<p>Frei abrufbar, ohne Konto und Schlüssel:</p>
+<dl class="werte"><div><dt><a href="../daten/smarthome.json">daten/smarthome.json</a></dt><dd>Preis je Viertelstunde als Liste ab <code>start</code>, ct/kWh</dd></div><div><dt><a href="../daten/evcc.json">daten/evcc.json</a></dt><dd>Preis je Viertelstunde mit Beginn und Ende, €/kWh</dd></div><div><dt><a href="../daten/aktuell.json">daten/aktuell.json</a></dt><dd>Vorhersage mit 80-%-Bereich, €/MWh</dd></div></dl>
+<p>Neue Vorhersage täglich ab 8:40 Uhr, Börsenpreise für morgen ab 13:15 Uhr.</p>
+</div></section>
+</article>
+<div id="ansage" class="unsichtbar" aria-live="polite"></div>
+<script src="../smarthome.js?v=8e7556fa8a" defer></script>
+</main>
+<footer class="fuss rahmen">
+<p>Vorhersage vom Freitag, 18. Dezember 2026, Datenstand 8 Uhr</p>
+<nav aria-label="Weiteres"><a href="../smarthome/">Smart Home</a><a href="../methode/">Methode</a><a href="../impressum/">Impressum</a><a href="../datenschutz/">Datenschutz</a></nav>
+</footer>
+</body>
+</html>
