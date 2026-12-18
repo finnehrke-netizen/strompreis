@@ -1,0 +1,562 @@
+/* Strompreis-Vorhersage: eine Stilvorlage für alle Seiten. Keine fremden Schriften, Farben in hell (Tag) und dunkel (Nacht). */
+/* Das Komma der DIN-Schrift sieht klein wie ein Punkt aus: Dieses eine Zeichen kommt aus einer Schrift mit deutlichem Haken */
+@font-face { font-family: Komma; font-weight: 700; unicode-range: U+2C; src: local("Helvetica Neue Bold"), local("HelveticaNeue-Bold"), local("Arial Bold"), local("Arial-BoldMT"), local("Roboto Bold"), local("Liberation Sans Bold"), local("DejaVu Sans Bold"); }
+:root {
+  color-scheme: light dark;
+  --grund: #f4f8f9; --flaeche: #e7eef1; --flaeche2: #dbe5ea;
+  --text: #13222c; --text2: #4b5c67; --linie: rgba(19, 34, 44, .12); --linie2: rgba(19, 34, 44, .24); --linie3: #6f7d87;
+  --blau: #1f6690; --blau-band: rgba(31, 102, 144, .16); --echt: #7b8890;
+  --billiger: #1d7a58; --teurer: #b4511a; --warn: #8f5200;
+  /* Himmel: Tag, Nacht, Wind, Sonne */
+  --tag: #f4f8f9; --nacht: #d3dfe9; --wind: #2c6f97; --sonne: #f7b825; --sonne-kante: #b07a00;
+  /* Relief wie auf einer Landkarte: sehr günstig, günstig, Median der kommenden fünf Tage, teuer, sehr teuer.
+     Hell in der Mitte, dunkel an beiden Enden; die Höhe trägt dieselbe Information, auch ohne Rot-Grün-Sehen */
+  --r0: #0a5a55; --r1: #2c8c68; --r2: #f0dfa9; --r3: #e0803a; --r4: #8e2b2b; --rn: #14486b;
+  --billig: var(--r1); --teuer: #cc6a22;     /* Marken für die günstigste und die teuerste Zeit */
+  --grat: #13222c;
+  /* Glas für schwebende Bedienelemente; 88 % Grund halten Text bei jedem Untergrund über 4,5 : 1 */
+  --glas: color-mix(in srgb, var(--grund) 88%, transparent); --glas-flaeche: color-mix(in srgb, var(--flaeche) 82%, transparent);
+  --glas-filter: blur(18px) saturate(1.6); --glas-kante: rgba(19, 34, 44, .12); --glas-licht: rgba(255, 255, 255, .7);
+  --schrift: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  /* Normschrift DIN 1451, die Schrift deutscher Schilder und Pläne: auf Apple-Geräten und Windows vorhanden,
+     sonst eine schmale Schrift des Systems */
+  --norm: Komma, "DIN Alternate", Bahnschrift, "D-DIN", "Roboto Condensed", sans-serif-condensed, "Liberation Sans Narrow", "Arial Narrow", var(--schrift);
+  --weich: cubic-bezier(.2, .8, .2, 1);
+  --n: 7;
+}
+@media screen and (prefers-color-scheme: dark) {     /* Druck immer hell */
+  :root {
+    --grund: #0c1319; --flaeche: #17222b; --flaeche2: #1f2d38;
+    --text: #e9eff1; --text2: #9fb0ba; --linie: rgba(220, 235, 243, .13); --linie2: rgba(220, 235, 243, .28); --linie3: #6d7f8b;
+    --blau: #74b4db; --blau-band: rgba(116, 180, 219, .2); --echt: #8fa0aa;
+    --billiger: #5fcf9f; --teurer: #f29a5c; --warn: #e5b566;
+    --tag: #1b2a36; --nacht: #080d12; --wind: #86c1e4; --sonne: #f2b632; --sonne-kante: #f2b632;
+    --r0: #0e6f68; --r1: #23815f; --r2: #b09a5c; --r3: #cf6a2c; --r4: #c33a35; --rn: #1b517a; --teuer: #cf6a2c;
+    --grat: #f3f6ee;
+    --glas: color-mix(in srgb, var(--grund) 84%, transparent); --glas-kante: rgba(255, 255, 255, .1); --glas-licht: rgba(255, 255, 255, .06);
+  }
+}
+@view-transition { navigation: auto; }
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-padding-top: 72px; }   /* Fokus und Sprungziele landen unter der Kopfleiste */
+body {
+  margin: 0; padding-top: 60px; background: var(--grund); color: var(--text);
+  font: 15px/1.5 var(--schrift); -webkit-font-smoothing: antialiased; font-kerning: normal;
+}
+a { color: inherit; text-decoration-color: var(--linie2); text-underline-offset: .2em; transition: text-decoration-color .15s; }
+a:hover { text-decoration-color: currentColor; }
+:focus-visible { outline: 2px solid var(--blau); outline-offset: 2px; border-radius: 4px; }
+.s-start .rahmen { max-width: none; }
+.rahmen { --rand: 24px; max-width: 1180px; margin: 0 auto; padding: 0 var(--rand); }
+.unsichtbar { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (max-width: 640px) { .nur-breit, .uhr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }     /* am Telefon nur für das Auge weg */
+.sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+.sprung { position: absolute; left: 12px; top: -48px; background: var(--text); color: var(--grund); padding: 8px 12px; border-radius: 8px; z-index: 20; }
+.sprung:focus { top: 8px; }
+.ic { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.ic .voll { fill: currentColor; stroke: none; }
+/* Ohne Skript (abgeschaltet, nicht geladen oder abgebrochen: html.ohne) gilt das HTML: Antwort, kommende Tage, Stundenplan, kein leeres Bild */
+html:not(.js) { --n: 6 !important; }
+html:not(.js) :is(#bild, .tag.alt, .blatt, .griff, .stepper button, .einheit-wahl) { display: none !important; }
+html:not(.js) .tag { pointer-events: none; }
+html:not(.js) .flagge { margin: 84px 0 34px var(--rand); transform: none !important; }
+/* Solange das Skript lädt, steht nichts Vorläufiges da und die Bühne hat schon ihre Höhe; nach 3 Sekunden erscheint das HTML */
+@media (scripting: enabled) {
+  html:not([class]) .s-start :is(.flagge, .streifen, .leiste, .plan, .fuss) { animation: nachreichen 0s 3s both !important; }
+  html:not([class]) .s-start .flagge { animation-name: nachreichen, buehnenhoehe !important; }
+  @keyframes nachreichen { from { visibility: hidden; } to { visibility: visible; } }
+  @keyframes buehnenhoehe { from { margin: var(--fahne-oben) 0 var(--fahne-unten); } }
+}
+
+/* Kopf und Fuß. Die Kopfleiste steht fest (nicht sticky: sonst rollt Chrome mit scroll-padding beim Tabben durch die Leiste die Seite);
+   ihr Glas erscheint erst, wenn Inhalt darunter liegt */
+.kopf { position: fixed; top: 0; left: 0; right: 0; z-index: 10; background: linear-gradient(var(--grund), transparent); }     /* oben im Ton der Statusleiste des Telefons */
+.kopf::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--glas); border-bottom: 1px solid var(--glas-kante);
+  -webkit-backdrop-filter: var(--glas-filter); backdrop-filter: var(--glas-filter); }
+@supports (animation-timeline: scroll()) {     /* ohne Scrollweg (kurze Seite) bleibt die Leiste klar */
+  .kopf::before { opacity: 0; animation: kopf-glas linear both; animation-timeline: scroll(root block); animation-range: 0 12px; }
+  @keyframes kopf-glas { to { opacity: 1; } }
+}
+.kopf-innen { position: relative; display: flex; justify-content: space-between; align-items: center; height: 60px; }
+.marke-name { transition: opacity .2s; }
+/* gewählter Tag, wenn seine Überschrift unter der Leiste verschwunden ist */
+.kopf-tag { all: unset; position: absolute; top: 50%; left: 50%; display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px; border-radius: 999px;
+  font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  transform: translate(-50%, -50%) translateY(6px); opacity: 0; visibility: hidden;
+  transition: opacity .2s, transform .3s var(--weich), visibility 0s .3s, background-color .15s; }
+.kopf.mit-tag .kopf-tag { opacity: 1; visibility: visible; transform: translate(-50%, -50%); transition: opacity .2s, transform .3s var(--weich), background-color .15s; }
+.kopf-tag:hover { background: var(--glas-flaeche); }
+.kopf-tag:focus-visible { outline: 2px solid var(--blau); outline-offset: 1px; }
+.kt-farbe { flex: none; width: 8px; height: 8px; border-radius: 2px; }
+.marke { display: flex; align-items: center; gap: 10px; font-weight: 620; letter-spacing: -.01em; text-decoration: none; }
+.marke svg { width: 26px; height: 26px; }
+.m-himmel { fill: #13222c; } .m-tal { fill: #2c8c68; } .m-gipfel { fill: #e0803a; }
+.m-stab { fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; } .m-fuss { fill: #13222c; stroke: #fff; stroke-width: 2; }
+.kopf nav, .fuss nav { display: flex; gap: 18px; }
+.kopf nav a, .fuss nav a { padding: 4px 0; color: var(--text2); text-decoration: none; transition: color .15s; }
+.kopf nav a:hover, .fuss nav a:hover, .kopf nav a[aria-current] { color: var(--text); }
+.fuss { margin-top: 56px; padding-top: 18px; padding-bottom: 36px; background: linear-gradient(var(--linie), var(--linie)) top center / calc(100% - 2 * var(--rand)) 1px no-repeat; display: flex; gap: 8px 24px;
+  justify-content: space-between; flex-wrap: wrap; font-size: 13px; color: var(--text2); }
+.fuss p { margin: 0; }
+
+/* Hinweis auf eine alte Vorhersage: ein Band unter der Kopfleiste, der Himmel beginnt darunter */
+.veraltet { position: absolute; z-index: 3; top: 60px; left: 0; right: 0; margin: 0; padding: 0 24px; background: var(--flaeche2); color: var(--warn); font-size: 14px; line-height: 36px; white-space: nowrap; }
+
+/* Bühne: von der Seitenkante bis zur Tagesleiste ein einziges Bild. Himmel (Wind, Sonne), Fahne (die Antwort), Land (Preis) */
+.buehne { --rand: 24px; --kopf: 60px; --himmel-oben: 60px; --himmel-tief: 86px; --luft: 22px; --abstand: 26px; --land: clamp(220px, 38vh, 460px); --fuss: 46px;
+  position: relative; margin-top: calc(var(--kopf) * -1); background: var(--tag); overflow: hidden;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.veraltet:not([hidden]) + .buehne { --himmel-oben: 106px; }
+.buehne > svg { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: pan-y; }
+.buehne > svg:focus { outline: none; }
+.buehne > svg:focus-visible { outline: 3px solid var(--blau); outline-offset: -4px; border-radius: 0; }
+.buehne:not(.zoom) > svg { cursor: zoom-in; }
+.buehne.zieht > svg { cursor: grabbing; }
+
+/* Fahne: Dauer, Antwort, Preis */
+.flagge { position: relative; z-index: 1; width: max-content; max-width: 100%; pointer-events: none; will-change: transform;
+  --fahne-oben: calc(var(--himmel-oben) + var(--himmel-tief) + var(--abstand)); --fahne-unten: calc(var(--luft) + var(--land) + var(--fuss)); margin: var(--fahne-oben) 0 var(--fahne-unten); }
+.flagge[hidden] { display: block; visibility: hidden; }
+.flagge p { margin: 0; white-space: nowrap; }
+.f-art { --luecke: 8px; display: flex; align-items: center; gap: 0 var(--luecke); height: 32px; font-size: 15px; white-space: nowrap; }
+.stepper { display: inline-flex; align-items: center; pointer-events: auto; border-radius: 999px; background: var(--grund); box-shadow: inset 0 0 0 1px var(--linie3); }
+.stepper b { min-width: 1.25em; font: 700 20px/32px var(--norm); text-align: center; font-variant-numeric: tabular-nums; }
+.stepper button, .zum-besten { all: unset; box-sizing: border-box; position: relative; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%;
+  cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background-color .15s, color .15s; }
+.stepper button:hover { background: var(--flaeche2); }
+.stepper button:active { background: var(--text); color: var(--grund); }
+.stepper button[aria-disabled="true"] { color: var(--linie3); background: none; cursor: default; }
+:is(.stepper button, .zum-besten):focus-visible { outline: 2px solid var(--blau); outline-offset: 2px; }
+.zum-besten { display: inline-flex; gap: 6px; width: auto; margin-left: 4px; padding: 0 14px 0 10px; border-radius: 999px; pointer-events: auto; background: var(--grund); box-shadow: inset 0 0 0 1px var(--linie3); font-size: 14px; }
+.zum-besten:hover { background: var(--flaeche2); }
+#f-bis { margin-left: calc(4px - var(--luecke)); }
+.zum-besten[hidden], .nur-tag :is(.stepper, #f-nach) { display: none; }
+.f-wann { display: flex; align-items: flex-end; height: calc(1.08 * clamp(44px, 5.4vw, 92px)); margin: 0; font: 700 clamp(44px, 5.4vw, 92px)/1.08 var(--norm); letter-spacing: -.012em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.f-wert { display: flex; align-items: baseline; gap: 4px 18px; height: 34px; font-size: 15px; }
+.f-wert b { font: 700 28px/34px var(--norm); font-variant-numeric: tabular-nums; }
+.f-wert [data-einheit] { color: var(--text2); }
+.f-wert span:empty { display: none; }
+
+/* Griff: Fuß der Fahnenstange an der Grundlinie, so breit wie das Zeitfenster. Waagerecht ziehen, senkrecht scrollt die Seite */
+.griff { position: absolute; z-index: 1; left: 0; bottom: 8px; height: 30px; display: flex; align-items: center; justify-content: space-between; padding: 0 8px; border-radius: 999px;
+  background: var(--text); color: var(--grund); cursor: grab; touch-action: pan-y; -webkit-tap-highlight-color: transparent; }
+.griff::before { content: ""; position: absolute; inset: -8px 0; }
+.griff i { width: 8px; height: 12px; border: solid currentColor; border-width: 0 1.5px; opacity: .55; }
+.griff:focus-visible { outline: 3px solid var(--blau); outline-offset: 2px; border-radius: 999px; }
+.griff.aus { visibility: hidden; }
+.fasst .griff { cursor: grabbing; }
+
+/* Ablesung: eine Stunde an der Kurve */
+.ablesung { position: absolute; z-index: 2; top: 0; left: 0; display: grid; padding: 7px 11px 8px; border-radius: 8px; background: var(--grund); box-shadow: 0 0 0 1px var(--linie2), 0 4px 16px rgba(0, 0, 0, .14);
+  font-size: 13px; line-height: 1.35; white-space: nowrap; font-variant-numeric: tabular-nums; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .12s; }
+.ablesung.an { opacity: 1; visibility: visible; }
+.ablesung b { font: 700 20px/1.25 var(--norm); }
+.ablesung small { font: 500 13px var(--schrift); color: var(--text2); }
+.zeiger line { stroke: var(--grat); stroke-width: 1; }
+.zeiger circle { fill: var(--grat); stroke: var(--tag); stroke-width: 2; }
+
+.nacht { stop-color: var(--nacht); }
+.himmelsfarbe { stop-color: var(--tag); }
+.wind { fill: none; stroke: var(--wind); stroke-width: 1.15; opacity: .75; }
+.wind.kante { opacity: 1; }
+.sonne { fill: var(--sonne); stroke: var(--sonne-kante); stroke-width: 1; }
+.ax { stroke: var(--linie); }
+.ytext { font: 500 12px/1 var(--schrift); fill: var(--text2); font-variant-numeric: tabular-nums; }
+.hoehe, .name, .jetzt text, .marke-p text { paint-order: stroke; stroke: var(--tag); stroke-width: 3.5px; stroke-linejoin: round; stroke-opacity: .85; }
+.hoehe { fill: var(--text); }
+.stunde-t { transition: opacity .12s; }
+.nebel { opacity: .32; }
+.dunst { fill: var(--tag); fill-opacity: .052; }
+.hoehen { fill: none; stroke: var(--grat); stroke-width: 1; opacity: .16; }
+.schleier { fill: var(--tag); opacity: .24; transition: opacity .5s; }
+.zoom .schleier { opacity: .38; }
+.sockel { fill: var(--grund); }
+.altland { fill: var(--tag); opacity: .36; }
+.spalte-hl { fill: #fff; opacity: 0; transition: opacity .2s; }
+.spalte-hl.an { opacity: .22; }
+.grat { fill: none; stroke: var(--grat); stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; }
+.vortag { fill: none; stroke: var(--grat); stroke-width: 1.7; stroke-linecap: round; stroke-dasharray: .1 4; opacity: .75; }
+.null { stroke: var(--grat); stroke-width: 1; opacity: .5; }
+.null.tiefer { stroke: #fff; stroke-dasharray: 5 4; opacity: .7; }
+.licht { fill: #fff; opacity: .34; }
+@media screen and (prefers-color-scheme: dark) { .licht { opacity: .2; } }
+.bodenmarke { fill: var(--billig); }
+.bodenmarke.teuer { fill: var(--teuer); }
+.grenze { stroke: var(--grat); opacity: .5; }
+/* Marken: Strich in Höhe des Durchschnitts, so breit wie das Zeitfenster */
+.pegel { stroke: var(--grat); stroke-width: 2.2; stroke-linecap: round; }
+.marke-p .preis { font: 700 16px/1 var(--norm); fill: var(--text); font-variant-numeric: tabular-nums; }
+.jetzt text, .zeit-t, .hoehe, .name { transition: opacity .12s; }
+.jetzt line { stroke: var(--grat); stroke-dasharray: 2 3; }
+.frei, .verdeckt { opacity: 0; }
+.stab path { fill: none; stroke: var(--grat); stroke-width: 2; }
+.stab circle { fill: var(--tag); stroke: var(--grat); stroke-width: 3; }
+.name, .jetzt text, .zeit-t { font: 400 13px/1 var(--schrift); fill: var(--text); font-variant-numeric: tabular-nums; }
+.name.wind-t { fill: color-mix(in srgb, var(--wind) 82%, var(--text)); }
+.name .plus { font-weight: 600; fill: var(--teurer); } .name .minus { font-weight: 600; fill: var(--billiger); } .name .null { fill: var(--text); stroke: inherit; opacity: 1; }
+.name.im-land { stroke-opacity: .4; }
+.name.innen { stroke: none; }
+.name.drin { fill: #13222c; stroke: none; }
+.fahrt :is(.name, .grenze, .versetzt) { opacity: 0; }
+
+.zurueck { position: absolute; bottom: calc(var(--fuss) + var(--land) + var(--luft) - 1px); right: var(--rand); z-index: 2; display: inline-flex; align-items: center; gap: 4px; padding: 7px 14px 7px 9px; border-radius: 999px;
+  border: 1px solid var(--linie3); background: var(--grund); color: var(--text); font: inherit; font-size: 14px; cursor: pointer;
+  transition: border-color .15s, opacity .25s, transform .25s var(--weich); }
+#zu-heute { padding: 7px 9px 7px 14px; }
+.zurueck:hover { border-color: var(--text); }
+.zurueck:active { transform: scale(.97); }
+.zurueck[hidden] { display: inline-flex; opacity: 0; transform: translateX(8px); pointer-events: none; visibility: hidden; }
+/* Blättern: in der Übersicht durch die Zeit, im Tag zum Nachbartag */
+.blatt { all: unset; position: absolute; z-index: 1; bottom: calc(var(--fuss) + 12px); left: var(--rand); display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%;
+  background: var(--grund); color: var(--text); cursor: pointer; transition: opacity .2s, transform .12s var(--weich); -webkit-tap-highlight-color: transparent; }
+.blatt.nach { left: auto; right: var(--rand); }
+.blatt:hover { transform: scale(1.08); }
+.blatt:active { transform: scale(.95); }
+.blatt:focus-visible { outline: 3px solid var(--blau); outline-offset: 2px; }
+.blatt[hidden] { display: grid; opacity: 0; visibility: hidden; }
+
+/* Tagesleiste: eine Spalte je Tag, genau unter ihrem Stück Land */
+.rolle { position: relative; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; container-type: inline-size; scrollbar-width: none; }
+.rolle::-webkit-scrollbar { display: none; }
+.rolle.frei { scroll-snap-type: none; }
+.streifen { display: grid; grid-auto-flow: column; grid-auto-columns: calc(100cqi / var(--n)); width: max-content; }
+.tag { all: unset; box-sizing: border-box; position: relative; scroll-snap-align: start; display: grid; grid-template-columns: auto 1fr; align-items: baseline; gap: 0 8px; min-width: 0; overflow: clip; padding: 10px 12px 16px 14px;
+  border-left: 1px solid var(--linie2); cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background-color .15s; }
+.tag:first-child { border-left: 0; }
+.tag::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 5px; background: var(--f); }
+.tag:hover { background: var(--flaeche); }
+.tag[aria-pressed="true"] { background: var(--text); color: var(--grund); }
+.tag:focus-visible { outline: 3px solid var(--blau); outline-offset: -4px; }
+.wt { grid-column: 1 / -1; font-size: 13px; color: var(--text2); white-space: nowrap; }
+.zeit { font: 700 22px/1.2 var(--norm); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.wert { font-size: 13px; color: var(--text2); font-variant-numeric: tabular-nums; justify-self: end; white-space: nowrap; }
+.wert b { font-size: 14px; font-weight: 500; }
+.uhr { font-size: .68em; }
+.zeit .nur-schmal { font: 400 12px var(--schrift); }
+.zeit.ohne :is(.nur-breit, .nur-schmal) { display: none; }
+@media (min-width: 641px) and (max-width: 1099px) {     /* „21:00–24:00“ braucht am Tablet die ganze Spalte */
+  .tag { padding-right: 4px; padding-left: 9px; }
+  .zeit { font-size: clamp(15px, 2.5cqi, 22px); }
+  .zeit .uhr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+@media (max-width: 359px) { .zeit .nur-schmal { display: none; } }
+.tag.alt .zeit { color: var(--text2); }
+.tag[aria-pressed="true"] :is(.wt, .wert, .zeit) { color: inherit; }
+
+/* Unter der Tagesleiste: Preisart und Einheit, daneben was der Preis enthält, rechts negative Preise */
+.leiste { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 20px; }
+.negativ { display: flex; align-items: center; gap: 6px; margin: 0 0 0 auto; font-size: 14px; color: var(--warn); }
+.negativ[hidden] { display: none; }
+/* Glassprache ohne Unschärfe (darunter liegt nur der ruhige Grund): durchscheinende Schiene, Haarlinie, Lichtkante; Daumen fest, damit kein Kontrast sinkt */
+.einheit-wahl { position: relative; display: grid; grid-template-columns: 1fr 1fr; padding: 3px; border-radius: 999px; background: var(--glas-flaeche);
+  box-shadow: inset 0 0 0 1px var(--glas-kante); }
+.einheit-wahl::before { content: ""; position: absolute; inset: 3px auto 3px 3px; width: calc(50% - 3px); border-radius: 999px; background: var(--grund);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .12), 0 0 0 1px var(--linie3), inset 0 1px 0 var(--glas-licht); }
+.bereit .einheit-wahl::before { transition: transform .32s var(--weich); }
+.einheit-wahl[data-wert="eur"]::before, .einheit-wahl[data-wert="end"]::before { transform: translateX(100%); }
+.einheit-wahl button { all: unset; position: relative; cursor: pointer; padding: 5px 14px; font-size: 13px; line-height: 18px; text-align: center; color: var(--text2); border-radius: 999px;
+  transition: color .2s; -webkit-tap-highlight-color: transparent; }
+.einheit-wahl button:hover { color: var(--text); }
+.einheit-wahl button[aria-checked="true"] { color: var(--text); font-weight: 560; }
+.einheit-wahl button:focus-visible { outline: 2px solid var(--blau); outline-offset: 1px; }
+.boerse { margin: 0 0 0 6px; font-size: 13px; line-height: 1.5; color: var(--text2); }
+.feld { display: inline-flex; align-items: baseline; gap: 3px; margin: 0 2px; padding: 1px 7px 1px 4px; border: 1px solid var(--linie3); border-radius: 7px;
+  background: var(--grund); color: var(--text2); cursor: text; transition: border-color .15s, box-shadow .15s; }
+.feld:hover { border-color: var(--text2); }
+.feld:focus-within { border-color: var(--blau); box-shadow: 0 0 0 3px var(--blau-band); }
+.feld:has([aria-invalid="true"]) { border-color: var(--warn); }
+.aufschlag { all: unset; width: 2.6em; text-align: right; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
+
+/* Tag im Detail */
+.detail { margin-top: 30px; }
+.detail.neu { animation: herein .35s var(--weich); }
+@keyframes herein { from { opacity: 0; transform: translateY(8px); } }
+.detail.wechsel :is(h2, .unter, .angaben, .terrassen .name, .terrassen .v) { animation: ueberblenden .28s ease-out; }
+@keyframes ueberblenden { from { opacity: .2; } }
+.detail h2 { margin: 0; font: 700 28px/1.2 var(--norm); }
+.detail h3 { margin: 12px 0 4px; font-size: 14px; font-weight: 600; color: var(--text2); }
+.unter { margin: 2px 0 0; font-size: 14px; color: var(--text2); }
+.angaben { display: flex; flex-wrap: wrap; gap: 14px 0; margin: 14px 0 0; }
+.terrassen + .angaben { margin-top: 30px; }
+.angaben > div { padding: 0 32px 0 18px; border-left: 1px solid var(--linie2); }
+.angaben > .billig { border-left: 5px solid var(--billig); }
+.angaben > .teuer { border-left: 5px solid var(--teuer); }
+.angaben dt { font-size: 13px; color: var(--text2); }
+.angaben dd { margin: 0; display: flex; align-items: baseline; gap: 10px; font-size: 14px; color: var(--text2); font-variant-numeric: tabular-nums; }
+.angaben b { font: 700 26px/1.25 var(--norm); color: var(--text); }
+.angaben small { font: 500 13px var(--schrift); color: var(--text2); }
+
+/* Einflüsse als Terrassen: Höhe und Farben im selben Maß wie das Land */
+.terrassen { --ho: 190px; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.terrassen li { position: relative; min-width: 0; }
+.saeule { position: relative; height: var(--ho); margin-top: 26px; border-bottom: 1px solid var(--linie2); }
+.balken { position: absolute; left: 0; right: 0; bottom: calc(var(--u, 0) * 1%); height: calc(var(--w, 0) * 1%); background: var(--echt);
+  transition: bottom .55s var(--weich), height .55s var(--weich); }
+.terrassen li:not(.ziel) .saeule::after { content: ""; position: absolute; left: 0; right: -1px; bottom: calc(var(--e) * 1%); border-top: 1.5px solid var(--grat); transform: translateY(50%); }
+.terrassen .minus .balken { background: var(--billig); }
+.terrassen .plus .balken { background: var(--teuer); }
+.terrassen :is(.basis, .ziel) .balken { background: linear-gradient(transparent 14px, color-mix(in srgb, var(--grund) 62%, transparent) 98px), var(--relief, var(--echt)); border-top: 2.2px solid var(--grat); }
+.terrassen .v { position: absolute; left: 0; right: 0; bottom: calc(100% - 26px - var(--ho) + var(--ho) * (var(--u) + var(--w)) / 100 + 4px); top: auto; text-align: center;
+  font: 700 19px/1.1 var(--norm); font-variant-numeric: tabular-nums; }
+.terrassen .v small { font: 500 12px var(--schrift); color: var(--text2); }
+.terrassen .minus .v { color: var(--billiger); }
+.terrassen .plus .v { color: var(--teurer); }
+.terrassen .name { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 7px; align-items: center; padding: 10px 14px 0 2px; font-size: 14px; }
+.terrassen .name b { font-weight: 600; }
+.terrassen .name .ic { color: var(--text2); }
+.terrassen .d { grid-column: 1 / -1; margin-top: 2px; font-size: 12.5px; line-height: 1.4; color: var(--text2); }
+
+.tabelle { margin-top: 30px; font-size: 14px; }
+.tabelle summary { cursor: pointer; color: var(--text2); width: max-content; padding: 4px 0; transition: color .15s; }
+.tabelle summary:hover { color: var(--text); }
+.tabelle table { border-collapse: collapse; margin-top: 8px; font-variant-numeric: tabular-nums; }
+.tabelle th, .tabelle td { padding: 4px 22px 4px 0; text-align: right; border-bottom: 1px solid var(--linie); }
+.tabelle th:first-child { text-align: left; font-weight: 500; padding-left: 8px; }
+.tabelle thead th { color: var(--text2); font-weight: 500; }
+.tabelle thead th { vertical-align: bottom; }
+.tabelle tbody tr:hover { background: var(--flaeche); }
+.tabelle .gut { font-weight: 650; background: color-mix(in srgb, var(--billig) 26%, transparent); }
+.tabelle .q { padding-right: 8px; padding-left: 8px; } .tabelle .q + :not(.q) { padding-left: 18px; }
+
+/* Stundenplan: das Relief von oben. Breit eine Zeile je Tag, schmal eine Spalte je Tag (Raster statt Tabellenlayout, die Rollen
+   stehen im HTML). Die Uhrzeiten stehen an den Kanten: Das Fenster 4–7 Uhr reicht von 4 bis 7 */
+.plan { margin-top: 44px; }
+.plan h2 { margin: 0; font: 700 28px/1.2 var(--norm); }
+.plan small { margin-left: 8px; font: 400 14px var(--schrift); color: var(--text2); }
+.plan-tafel { display: block; margin-top: 10px; font-size: 14px; font-variant-numeric: tabular-nums; }
+.plan-tafel :is(thead, tbody) { display: block; }
+.plan-tafel tr { display: grid; grid-template-columns: 84px; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+.plan-tafel :is(th, td) { padding: 0; font-weight: 400; }
+.plan-tafel thead { color: var(--text2); font-size: 13px; }
+.plan-tafel thead tr { height: 24px; }
+.plan-tafel thead th { position: relative; text-align: left; }
+.plan-tafel thead th > [aria-hidden] { display: inline-block; transform: translateX(-50%); }
+.plan-tafel thead th:last-child::after { content: "24"; position: absolute; top: 0; right: 0; transform: translateX(50%); }
+.plan-tafel tbody tr { height: 38px; margin-bottom: 6px; }
+.plan-tafel tbody th { align-self: center; text-align: left; font-size: 15px; white-space: nowrap; }
+.plan-tafel tbody td { position: relative; display: grid; place-items: center; background: var(--f, transparent); color: var(--z, inherit); font-weight: 500; }
+.plan-tafel tbody td.vorbei { background: none; color: var(--text2); font-weight: 400; }
+.plan-tafel tr[hidden] { display: none; }
+/* Balken an der Innenkante der Zellen: fein die günstigste Zeit jedes Tages, kräftig das Zeitfenster der Fahne; über Mitternacht bleibt er am Rand offen und geht am Folgetag weiter */
+.balken { position: absolute; z-index: 1; left: calc(100% * var(--o, 0)); bottom: 0; width: calc(100% * var(--l)); height: var(--d, 3px); border-radius: 2px; background: var(--grat); box-shadow: 0 0 0 1.5px var(--grund); pointer-events: none; }
+.balken.wahl { --d: 6px; }
+.balken.weiter { border-top-right-radius: 0; border-bottom-right-radius: 0; } .balken.folge { border-top-left-radius: 0; border-bottom-left-radius: 0; }
+/* --l: Länge, --o: Versatz in der ersten Zelle, beide in Stunden; ohne Skript aus Klassen, die Viertelstunden zählen */
+.l1 { --l: 0.25; } .l2 { --l: 0.5; } .l3 { --l: 0.75; } .l4 { --l: 1; } .l5 { --l: 1.25; } .l6 { --l: 1.5; } .l7 { --l: 1.75; } .l8 { --l: 2; } .l9 { --l: 2.25; } .l10 { --l: 2.5; } .l11 { --l: 2.75; } .l12 { --l: 3; } .l13 { --l: 3.25; } .l14 { --l: 3.5; } .l15 { --l: 3.75; } .l16 { --l: 4; }
+.o1 { --o: 0.25; } .o2 { --o: 0.5; } .o3 { --o: 0.75; }
+.hier::before { content: ""; position: absolute; z-index: 1; inset: 0; border: 2px solid var(--grat); border-radius: 3px; box-shadow: inset 0 0 0 1.5px var(--grund); pointer-events: none; }
+
+@media (min-width: 1500px) { :root { --n: 8; } }
+@media (max-width: 1000px) {     /* Stundenplan gedreht: Spalten sind Tage, Zeilen Stunden */
+  .plan-tafel { display: grid; grid-auto-flow: column; grid-template-columns: 30px; grid-auto-columns: minmax(0, 1fr); grid-template-rows: 34px; grid-auto-rows: 28px; grid-template-rows: 34px repeat(24, 28px); column-gap: 4px; margin-bottom: 14px; }
+  .plan-tafel.lang { grid-template-rows: 34px repeat(25, 28px); }
+  .plan-tafel :is(thead, tbody, tr) { display: contents; }
+  .plan-tafel tbody th { position: sticky; top: 60px; z-index: 2; align-self: stretch; display: grid; place-items: center; background: var(--grund); font-size: 14px; }
+  .plan-tafel thead th > [aria-hidden] { display: block; transform: translateY(-50%); line-height: 20px; }
+  .plan-tafel thead th:last-child::after { top: auto; right: auto; left: 0; bottom: 0; line-height: 20px; transform: translateY(50%); }
+  .balken { left: 0; bottom: auto; top: calc(100% * var(--o, 0)); width: var(--d, 3px); height: calc(100% * var(--l)); }
+  .balken.wahl { --d: 5px; }
+  .balken.weiter { border-radius: 2px 2px 0 0; } .balken.folge { border-radius: 0 0 2px 2px; }
+}
+@media (max-width: 1919px) { .wert { grid-column: 1 / -1; justify-self: start; } }     /* Zeit und Preis nebeneinander brauchen 230 px je Tag */
+@media (max-width: 960px) {
+  .negativ { margin-left: 0; }
+  .terrassen .name { grid-template-columns: minmax(0, 1fr); padding-right: 8px; font-size: clamp(11.5px, 1.75vw, 14px); }
+  .terrassen .name .ic { margin-bottom: 3px; }
+}
+/* flache Fenster, etwa das Telefon im Querformat */
+@media (max-height: 520px) and (min-width: 641px) {
+  .buehne { --himmel-tief: 46px; --land: 150px; --luft: 16px; --abstand: 18px; }
+  .f-wann { font-size: 34px; height: 37px; }
+}
+
+/* Schmal: heute und die fünf kommenden Tage */
+@media (max-width: 640px) {
+  :root { --n: 6; }
+  .rahmen { --rand: 16px; }
+  .kopf nav a:first-child { display: none; }
+  .kopf-tag { left: calc(var(--rand) + 26px); transform: translateY(-50%) translateY(6px); padding: 5px 10px; }
+  .kopf.mit-tag .kopf-tag { transform: translateY(-50%); }
+  .kopf.mit-tag .marke-name { opacity: 0; }     /* nur unsichtbar: der Link behält seinen Namen */
+  .marke { font-size: 15px; }
+  .veraltet { padding: 0 var(--rand, 16px); }
+  .buehne { --rand: 16px; --himmel-tief: 60px; --luft: 16px; --land: clamp(200px, 34vh, 300px); --fuss: 50px; --abstand: 22px; }
+  .f-art { --luecke: 6px; font-size: 14px; height: 34px; }
+  .f-wann { font-size: clamp(30px, 10.4vw, 46px); height: calc(1.08 * clamp(30px, 10.4vw, 46px)); }
+  .f-wert { height: 48px; flex-wrap: wrap; gap: 0 12px; align-content: flex-start; font-size: 14px; width: min-content; min-width: 100%; }
+  .f-wert b { font-size: 24px; line-height: 28px; }
+  #f-diff { flex-basis: 100%; line-height: 19px; }
+  .name, .jetzt text, .zeit-t { font-size: 12px; }
+  .zurueck { bottom: calc(var(--fuss) + var(--land) + var(--luft) + 20px); padding: 4px 12px 4px 8px; font-size: 13px; }
+  #zu-heute { padding: 4px 8px 4px 12px; }
+  .tag { padding: 8px 2px 14px; grid-template-columns: 1fr; justify-items: center; text-align: center; }
+  .wt { font-size: 12px; }
+  .zeit { font-size: 17px; }
+  .wert { justify-self: center; font-size: 13px; }
+  .leiste { margin-top: 16px; gap: 8px; }
+  .leiste .einheit-wahl:first-child { flex: 1.5; } .leiste .einheit-wahl { flex: 1; }
+  .einheit-wahl button { padding-left: 6px; padding-right: 6px; }
+  .boerse, .negativ { flex-basis: 100%; margin: 0; }
+  .plan { margin: 34px calc(var(--rand) * -1) 0; }
+  .plan h2 { padding-left: var(--rand); }
+  .plan-tafel { grid-template-columns: 34px; column-gap: 3px; margin-top: 4px; padding-right: 3px; }     /* Platz für den Rahmen der letzten Spalte */
+  .plan-tafel thead :is(td, th) { padding-left: 6px; } .plan-tafel thead th:last-child::after { left: 6px; }
+  .detail { margin-top: 28px; }
+  .angaben { display: block; margin-top: 12px; }
+  .angaben > div { display: flex; justify-content: space-between; align-items: baseline; padding: 9px 0 9px 12px; border-bottom: 1px solid var(--linie); }
+  .angaben > div:not(.billig, .teuer) { border-left: 5px solid transparent; }
+  .angaben dd { flex-direction: row-reverse; text-align: right; }
+  .angaben dt { margin-right: 10px; }
+  .angaben b { flex: none; font-size: 21px; min-width: 76px; white-space: nowrap; }
+  .tabelle { overflow-x: auto; }
+  .tabelle table { width: 100%; font-size: 13px; }
+  .tabelle :is(th, td) { padding: 4px 0 4px 6px; } .tabelle tbody :is(th, td) { white-space: nowrap; }
+  .tabelle .q { padding-right: 3px; padding-left: 3px; } .tabelle .q + :not(.q) { padding-left: 6px; }
+  /* Terrassen liegen: Name und Beschreibung, darunter Balken und Wert */
+  .terrassen { display: block; }
+  .terrassen li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 5px 10px; padding: 8px 0; }
+  .terrassen .name { grid-column: 1 / -1; grid-row: 1; padding: 0; font-size: 14px; grid-template-columns: auto minmax(0, 1fr); }
+  .terrassen .name .ic { margin: 0; }
+  .terrassen .d { margin: 0; grid-column: 2; }
+  .saeule { height: 12px; margin: 0; border: 0; grid-row: 2; align-self: center; }
+  .terrassen li:not(.ziel) .saeule::after { display: none; }
+  .terrassen li .balken { top: 0; bottom: 0; right: auto; height: auto; left: calc(var(--u, 0) * 1%); width: calc(var(--w, 0) * 1%); transition: left .55s var(--weich), width .55s var(--weich); }
+  .terrassen :is(.basis, .ziel) .balken { background: var(--relief-q, var(--echt)); border: 0; border-right: 2.2px solid var(--grat); }
+  .terrassen .v { position: static; grid-row: 2; min-width: 54px; text-align: right; }
+  .terrassen .ziel { border-top: 1px solid var(--linie2); margin-top: 4px; padding-top: 12px; }
+  .kopf nav { gap: 14px; }
+}
+@media (max-width: 374px) { .verschoben #f-vor, .zurueck .ic { display: none; } .zurueck, #zu-heute { padding: 4px 12px; } .plan-tafel tbody th { font-size: 12px; } }
+@media (max-width: 345px) { .buehne { --abstand: 32px; } }     /* zwei Zeilen unter dem Himmel: Wind und Sonne mit ihrer Wirkung */
+@media (max-width: 360px) { .einheit-wahl button { font-size: 12px; } .f-wann { letter-spacing: -.02em; }
+  .angaben dt, .angaben dd { font-size: 12px; } .angaben dt { margin-right: 6px; } .angaben dd { gap: 6px; } .angaben small { font-size: 11px; } .angaben b { font-size: 19px; min-width: 54px; } .angaben > div { padding-left: 9px; } .tabelle table { font-size: 12px; } }
+@media (min-width: 641px) { .nur-schmal { display: none; } }
+@media (pointer: coarse) {     /* Trefferflächen am Telefon mindestens 44 px */
+  .buehne:not(.zoom) .blatt { display: none; }
+  .blatt { width: 44px; height: 44px; }
+  .stepper button { width: 34px; height: 34px; }
+  .stepper button::before { content: ""; position: absolute; inset: -6px -5px; }
+  .stepper button:first-child::before { left: -8px; } .stepper button:last-child::before { right: -8px; }
+  .zum-besten::before, .zurueck::before, .kopf-tag::before { content: ""; position: absolute; inset: -8px 0; }
+  .griff { height: 34px; }
+  .aufschlag { font-size: 16px; line-height: 40px; }
+  .einheit-wahl button { padding-top: 13px; padding-bottom: 13px; }
+  .kopf nav a, .fuss nav a, .tabelle summary { padding: 12px 0; }
+  .marke { padding: 9px 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }     /* das Nachreichen oben bleibt: Es bewegt nichts */
+  .kopf::before { opacity: 1; }       /* ohne Scroll-Animation bleibt das Glas sichtbar */
+  @view-transition { navigation: none; }
+}
+/* feste Flächen statt Glas: weniger Transparenz, mehr Kontrast, erzwungene Farben, Druck, ohne backdrop-filter */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active), print {
+  :root { --glas: var(--grund); --glas-flaeche: var(--flaeche); --glas-filter: none; --glas-kante: var(--linie2); }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root { --glas: var(--grund); --glas-flaeche: var(--flaeche); --glas-filter: none; }
+}
+@media print { body { padding-top: 0; } .kopf, .veraltet { position: static; } .kopf::before, .kopf-tag { display: none; } }
+@media print {
+  .buehne, .tag, .plan-tafel td, .balken { break-inside: avoid; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .zurueck, .blatt, .griff, .zum-besten, .stepper button, .einheit-wahl, .ablesung, .tag.alt, nav { display: none !important; }
+  /* Fahne, darunter das Bild (app.js zeichnet es in Seitenbreite), darunter die Tage ab heute */
+  .buehne, .veraltet:not([hidden]) + .buehne { display: flex; flex-direction: column; margin-top: 8px; background: none; }
+  .flagge { order: -1; margin: 0 0 10px var(--rand) !important; transform: none !important; }
+  .buehne > svg { position: static; height: auto; }
+  .stepper { background: none; box-shadow: none; }
+  .rolle { overflow: visible; }
+  .streifen { width: 100%; grid-auto-columns: minmax(0, 1fr); }
+  .plan-tafel tbody th { position: static; }
+  .detail, .terrassen, .angaben, .plan { break-inside: avoid; }
+}
+@media (prefers-contrast: more) {
+  :root { --linie: var(--linie3); --linie2: var(--text2); --linie3: var(--text); --text2: var(--text); --wind: var(--text); --warn: var(--text); --billiger: var(--text); --teurer: var(--text); }
+  .nebel { opacity: .5; }
+}
+@media (forced-colors: active) {
+  .buehne, .kt-farbe, .tag::after, .balken, .plan-tafel tbody td { forced-color-adjust: none; }
+  .griff, .stepper, .zum-besten { border: 1px solid ButtonBorder; }
+  .tag[aria-pressed="true"], .einheit-wahl button[aria-checked="true"] { outline: 3px solid Highlight; outline-offset: -3px; }
+}
+
+/* Textseiten */
+.text { padding-top: 40px; }
+body:not(.s-start) .rahmen { max-width: none; }
+.text h1 { margin: 0 0 28px; font: 700 clamp(32px, 4.8vw, 76px)/1.08 var(--norm); letter-spacing: -.012em; text-wrap: balance; }
+.text h2 { position: sticky; top: 82px; margin: 0; padding-right: 24px; font: 700 clamp(22px, 2vw, 30px)/1.2 var(--norm); text-wrap: balance; }
+.text p, .text ul { max-width: 640px; margin: 0; }
+.text > p a { display: inline-block; padding: 12px 0; }      /* 404 */
+.text ul { padding-left: 18px; }
+.text ul li + li, .text section > div > * + * { margin-top: 12px; }
+.text section:last-child { padding-bottom: 0; }
+.text .leise { font-size: 13px; color: var(--text2); }
+.text section { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 3fr); align-items: start; padding: 22px 0 56px; border-top: 1px solid var(--linie2); }
+mark.fehlt { padding: 0 4px; background: rgba(255, 196, 0, .3); color: inherit; }
+
+/* So entsteht die Vorhersage: Himmel, Strom und Land der Startseite, auseinandergenommen; gleiche Stunde steht übereinander */
+.entstehung { margin: -100px calc(-1 * var(--rand)) 0; padding: 100px var(--rand) 0; background: var(--tag); overflow: hidden; }
+.entstehung ol { list-style: none; margin: 0; padding: 0; }
+.entstehung li { display: grid; grid-template-columns: calc((100% - var(--rand)) / 4) 1fr; grid-template-rows: auto 1fr; min-height: clamp(128px, 10.4vw, 176px); margin: 0 calc(-1 * var(--rand)) 0 0; border-top: 1px solid var(--linie2); }
+.entstehung b { padding: 12px 24px 0 0; font: 700 clamp(20px, 1.7vw, 26px)/1.2 var(--norm); }
+.entstehung li > span { padding: 3px 24px 14px 0; font-size: 14px; color: var(--text2); }
+.entstehung svg { grid-column: 2; grid-row: 1 / 3; align-self: stretch; width: 100%; height: 0; min-height: 100%; }
+.entstehung path { vector-effect: non-scaling-stroke; }
+.t-wind { fill: color-mix(in srgb, var(--wind) 78%, var(--tag)); }
+.r0 { fill: var(--r0); } .r1 { fill: var(--r1); } .r2 { fill: var(--r2); } .r3 { fill: var(--r3); } .r4 { fill: var(--r4); }
+.entstehung + section { padding-top: 36px; border-top: 0; }
+
+/* Belege: Zahl, daneben das Bild dazu */
+.beleg { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: center; gap: 0 24px; padding: 26px 0; border-top: 1px solid var(--linie); }
+.text section > div > .beleg { margin: 0; }
+.text section > div > :is(p, ul):first-child { padding-top: 6px; }
+.text section > div > .beleg:first-child { border: 0; padding-top: 0; }
+.text section > div > p + .beleg { margin-top: 20px; }
+.beleg:last-child { padding-bottom: 0; }
+.beleg b { display: block; font: 700 clamp(44px, 5.4vw, 92px)/1.05 var(--norm); letter-spacing: -.012em; white-space: nowrap; }
+.beleg p { max-width: 360px; }
+.beleg .leise { margin-top: 10px; }
+.t-vorh { fill: var(--r1); } .t-regel { fill: var(--flaeche2); } .t-vorh-rand { fill: var(--grat); } .t-regel-rand { fill: var(--echt); }
+.t-leer { fill: none; stroke: var(--echt); stroke-width: 1.5; }
+.vergleich { display: block; width: calc(100% - 2px); overflow: visible; }
+.vergleich text { font-size: 14px; fill: var(--text); }
+.vergleich tspan { font: 700 20px/1 var(--norm); }
+.felder { display: block; width: 100%; height: auto; }
+
+/* Terrassen je Vorhersagetag */
+.zeitraum svg { display: block; width: 100%; overflow: visible; shape-rendering: crispEdges; }
+.zeitraum text { font: 700 22px/1 var(--norm); fill: var(--text); }
+.zeitraum .t-name { font: 500 13px/1 var(--schrift); }
+.zeitraum ol { list-style: none; display: grid; grid-template-columns: repeat(5, 1fr); margin: 0; padding: 0; }
+.zeitraum li { padding: 8px 4px 2px 11px; font-size: 14px; border-left: 1px solid var(--linie2); }
+
+@media screen and (max-width: 760px) {
+  .text { padding-top: 24px; }
+  .text section { display: block; padding: 18px 0 40px; }
+  .text h2 { position: static; margin-bottom: 10px; }
+  .entstehung { margin-top: -84px; padding-top: 84px; }
+  .text h1 { margin-bottom: 20px; }
+  .entstehung li { display: block; min-height: 0; }
+  .entstehung li > * { display: block; }
+  .entstehung li > span { padding-bottom: 8px; font-size: 13px; }
+  .entstehung svg { width: 100vw; height: 92px; min-height: 0; margin-left: calc(-1 * var(--rand)); }
+  .beleg { display: block; padding: 18px 0 22px; }
+  .beleg > div { margin-top: 12px; }
+  .zeitraum { padding-top: 10px; }
+  .text section > div > :is(p, ul):first-child { padding-top: 0; }
+  .zeitraum li { font-size: 12px; }
+  .zeitraum .t-name { transform: translateY(-9px); }
+}
+@media (prefers-contrast: more) { .t-regel-rand { fill: var(--text); } .t-leer { stroke: var(--text); } }
+@media print {
+  .text { padding-top: 0; }
+  .entstehung { margin-top: 0; padding-top: 0; }
+  .text h2 { position: static; }
+  .entstehung, .beleg, .zeitraum, .text li { break-inside: avoid; }
+  .text h2, .text section > div > p:first-child { break-after: avoid; }
+}
+
+:root{--sn:#14486b;--zn:#ffffff;--s0:#1c745f;--z0:#ffffff;--s1:#47956e;--z1:#0f1c25;--s2:#9db98b;--z2:#0f1c25;--s3:#ecdda8;--z3:#0f1c25;--s4:#ecb87d;--z4:#0f1c25;--s5:#e48e4c;--z5:#0f1c25;--s6:#cf6e38;--z6:#0f1c25;--s7:#b55433;--z7:#ffffff;--s8:#9b3a2e;--z8:#ffffff;--s9:#8e2b2b;--z9:#ffffff;--s10:#8e2b2b;--z10:#ffffff;--s11:#8e2b2b;--z11:#ffffff;--s12:#8e2b2b;--z12:#ffffff;--s13:#8e2b2b;--z13:#ffffff;--s14:#8e2b2b;--z14:#ffffff;--s15:#8e2b2b;--z15:#ffffff;--s16:#8e2b2b;--z16:#ffffff;--s17:#8e2b2b;--z17:#ffffff;--s18:#8e2b2b;--z18:#ffffff;--s19:#8e2b2b;--z19:#ffffff;}
+@media screen and (prefers-color-scheme:dark){:root{--sn:#1b517a;--zn:#ffffff;--s0:#1a7864;--z0:#ffffff;--s1:#3a845f;--z1:#ffffff;--s2:#7a905f;--z2:#0f1c25;--s3:#ae9a5c;--z3:#0f1c25;--s4:#bf874a;--z4:#0f1c25;--s5:#cb7234;--z5:#0f1c25;--s6:#cd612f;--z6:#000000;--s7:#c95332;--z7:#000000;--s8:#c54334;--z8:#ffffff;--s9:#c33a35;--z9:#ffffff;--s10:#c33a35;--z10:#ffffff;--s11:#c33a35;--z11:#ffffff;--s12:#c33a35;--z12:#ffffff;--s13:#c33a35;--z13:#ffffff;--s14:#c33a35;--z14:#ffffff;--s15:#c33a35;--z15:#ffffff;--s16:#c33a35;--z16:#ffffff;--s17:#c33a35;--z17:#ffffff;--s18:#c33a35;--z18:#ffffff;--s19:#c33a35;--z19:#ffffff;}}
+.kn{--f:var(--sn);--z:var(--zn)}.k0{--f:var(--s0);--z:var(--z0)}.k1{--f:var(--s1);--z:var(--z1)}.k2{--f:var(--s2);--z:var(--z2)}.k3{--f:var(--s3);--z:var(--z3)}.k4{--f:var(--s4);--z:var(--z4)}.k5{--f:var(--s5);--z:var(--z5)}.k6{--f:var(--s6);--z:var(--z6)}.k7{--f:var(--s7);--z:var(--z7)}.k8{--f:var(--s8);--z:var(--z8)}.k9{--f:var(--s9);--z:var(--z9)}.k10{--f:var(--s10);--z:var(--z10)}.k11{--f:var(--s11);--z:var(--z11)}.k12{--f:var(--s12);--z:var(--z12)}.k13{--f:var(--s13);--z:var(--z13)}.k14{--f:var(--s14);--z:var(--z14)}.k15{--f:var(--s15);--z:var(--z15)}.k16{--f:var(--s16);--z:var(--z16)}.k17{--f:var(--s17);--z:var(--z17)}.k18{--f:var(--s18);--z:var(--z18)}.k19{--f:var(--s19);--z:var(--z19)}
