@@ -123,8 +123,8 @@ template:
           {% if von_heute and bisher &lt;= now() %}
             {{ bisher }}
           {% else %}
-            {% set jetzt = ((now() - start).total_seconds() // 900) | int %}
-            {% set ab = [jetzt, bis - n] | min if von_heute else von %}
+            {% set naechste = ((now() - start).total_seconds() // 900) | int + 1 %}
+            {% set ab = [naechste, bis - n] | min if von_heute else von %}
             {% set best = namespace(summe=999999, i=ab) %}
             {% for i in range(ab, bis - n + 1) %}
               {% set summe = preise[i:i + n] | sum %}
