@@ -54,13 +54,20 @@ try { (() => {
   const gw = v => v == null ? '–' : v < .95 ? (Math.round(v * 10) / 10).toFixed(1).replace('.', ',').replace('0,0', '0') : String(Math.round(v));
   const tagVon = new Int16Array(N);
   T.forEach((t, j) => tagVon.fill(j, t.start, t.start + t.n));
+  // Zeitabhängige Netzentgelte (netz.js): Im Endpreis enthalten S, V und T den Abstand zum Standardtarif schon, ohne Mehrwertsteuer und je
+  // Viertelstunde. So gelten sie überall: Zeitfenster, Kurven, Farben, Zahlen. Den Standardtarif enthält der Aufschlag. roh: Preise ohne sie
+  const NZ = window.NETZ, roh = {
+    S: { echt: S.echt, vorh: S.vorh, q10: S.q10, q90: S.q90 }, V: { echt: V.echt, vorh: V.vorh },
+    T: T.map(t => ({ echt: t.echt, vorh: t.vorh, basis: t.basis, bereich: t.bereich }))
+  };
+  let zonen = false;                                                 // true: Der Preis hängt auch vom Netztarif ab
   const wert = i => V.echt[i] != null ? V.echt[i] : V.vorh[i];       // Börsenpreis, wo er feststeht, sonst die Vorhersage
   const stundenwert = i => S.echt[i >> 2] != null ? S.echt[i >> 2] : S.vorh[i >> 2];
   const wertBei = (i, l) => l === Q ? stundenwert(i) : wert(i);      // l: Länge der abgelesenen Zeit, eine Stunde oder eine Viertelstunde
 
   // Reliefstufen: Höhe einer Stufe und Farben (--s…: Fläche, --z…: Schrift darauf) rechnet webseite.py aus
   const STUFE = D.stufe, [k0, k1] = D.stufen;
-  const stufe = v => v < 0 ? 'n' : Math.min(k1 - 1, Math.floor(v / STUFE));
+  const stufe = v => v < 0 ? (zonen ? 0 : 'n') : Math.min(k1 - 1, Math.floor(v / STUFE));   // Blau steht nur für negative Börsenpreise
   const stufenFarbe = k => `var(--s${k < 0 ? 'n' : k})`;
 
   // ---------------------------------------------------------------- Uhr und Zeitfenster
@@ -79,7 +86,6 @@ try { (() => {
 
   // Summen vorab: Durchschnitt beliebiger Zeitfenster ohne Schleife. Werte auf 1e-6 gerundet, damit Gleichstand Gleichstand bleibt
   const summe = new Float64Array(N + 1), luecken = new Int16Array(N + 1);
-  for (let i = 0; i < N; i++) { const w = wert(i); summe[i + 1] = summe[i] + (w == null ? 0 : w); luecken[i + 1] = luecken[i] + (w == null); }
   const mittel = (a, l) => a < 0 || a + l > N || luecken[a + l] - luecken[a] ? null : Math.round((summe[a + l] - summe[a]) / l * 1e6) / 1e6;
   // Eine Regel für alle Fenster: Sie gehören zu dem Tag, an dem sie beginnen, dürfen über Mitternacht reichen und beginnen an
   // heutigen und kommenden Tagen frühestens mit der laufenden Viertelstunde. Gleichstand: das frühere. vz −1: das teuerste
@@ -148,7 +154,6 @@ try { (() => {
   // Kurven: h je Stunde, v je Viertelstunde, g die glatte Stundenkurve an den Viertelstunden. Die Übersicht zeichnet h. Wer einen Tag
   // öffnet, sieht sie sich zu Viertelstunden entfalten (fein: 0 bis 1). Der Bereich wandert mit seiner Viertelstunde
   const jeViertel = A => Array.from({ length: N }, (_, i) => { const a = A[i >> 2], b = S.vorh[i >> 2]; return a == null || b == null ? null : a + V.vorh[i] - b; });
-  V.q10 = jeViertel(S.q10); V.q90 = jeViertel(S.q90);
   // Die Vorschau setzt am letzten feststehenden Preis an: Nebel und Linie beginnen dort ohne Breite
   const abGrenze = (A, echt, g, q10) => {
     const B = A.map((v, i) => i < g ? null : v);
@@ -156,8 +161,7 @@ try { (() => {
     return B;
   };
   const kurve = (h, v) => ({ h, v, g: null });
-  const kLand = kurve(S.echt.map((v, i) => stundenwert(i * Q)), V.echt.map((v, i) => wert(i))), kVortag = kurve(S.vorh, V.vorh.slice()), kWind = kurve(S.wind), kSonne = kurve(S.sonne);
-  const [kVorh, kQ10, kQ90] = ['vorh', 'q10', 'q90'].map(n => kurve(abGrenze(S[n], S.echt, D.grenze, S.q10), abGrenze(V[n], V.echt, GRENZE, V.q10)));
+  const kWind = kurve(S.wind), kSonne = kurve(S.sonne), [kLand, kVortag, kVorh, kQ10, kQ90] = Array.from({ length: 5 }, () => kurve());   // Preise: stelleNetz
   let fein = 0;
   const feinheit = b => { const q = Math.max(0, Math.min(1, (58 - b / Q) / 30)); return q * q * (3 - 2 * q); };
   const linie = k => k.v && fein > .5 ? [k.v, 1] : [k.h, Q];         // Werte und ihr Abstand, um Plätze und Höhen nachzuschlagen
@@ -169,8 +173,12 @@ try { (() => {
   const zeig = (e, an) => { const d = an ? '' : 'none'; if (e.style.display !== d) e.style.display = d; };
   const defs = mk('defs');
   const reliefG = mk('linearGradient', { id: 'relief', gradientUnits: 'userSpaceOnUse', x1: 0, x2: 0 }, defs);
-  for (let k = k1 - 1; k >= k0; k--) for (const r of [k + 1, k])     // harte Kanten: Stufen statt Verlauf
-    mk('stop', { offset: ((k1 - r) / (k1 - k0)).toFixed(5) }, reliefG).style.setProperty('stop-color', stufenFarbe(k));
+  const unterNull = [];
+  for (let k = k1 - 1; k >= k0; k--) for (const r of [k + 1, k]) {   // harte Kanten: Stufen statt Verlauf
+    const e = mk('stop', { offset: ((k1 - r) / (k1 - k0)).toFixed(5) }, reliefG);
+    e.style.setProperty('stop-color', stufenFarbe(k));
+    if (k < 0) unterNull.push(e);
+  }
   const landForm = mk('path', null, mk('clipPath', { id: 'landform' }, defs));
   const nebelForm = mk('path', null, mk('clipPath', { id: 'nebelform' }, defs));
   // Nacht: zum Horizont hin am kräftigsten, oben bleibt der Himmel ruhig
@@ -263,11 +271,37 @@ try { (() => {
     }
     return aus;
   };
-  // Tage, deren Viertelstunden fehlen (je Stunde vier gleiche Werte), folgen auch geöffnet der glatten Stundenkurve statt einer Treppe
-  [kLand, kVortag, kVorh, kQ10, kQ90].forEach(k => T.forEach(t => {
-    const tag = k.v.slice(t.start, t.start + t.n);
-    if (tag.some(v => v != null) && tag.every((v, i) => v === tag[i - i % Q])) k.v.splice(t.start, t.n, ...glaette(k).slice(t.start, t.start + t.n));
-  }));
+  // Preise mit oder ohne zeitabhängige Netzentgelte einsetzen, danach Summen und Kurven neu füllen. Gibt zurück, ob sich etwas geändert hat
+  let netzStand = null;
+  function stelleNetz() {
+    const z = new Float64Array(N);
+    if (end && NZ) T.forEach(t => { for (let i = t.start; i < t.start + t.n; i++) z[i] = NZ.abstand(t.datum, S.h[i >> 2] * 60 + i % Q * 15); });
+    const stand = z.join();
+    if (stand === netzStand) return false;
+    netzStand = stand;
+    zonen = z.some(x => x);
+    const mit = (A, f) => A.map((v, i) => v == null ? null : v + f(i)), schnittZ = (a, n) => z.slice(a, a + n).reduce((x, y) => x + y, 0) / n;
+    for (const n in roh.V) V[n] = mit(roh.V[n], i => z[i]);
+    for (const n in roh.S) S[n] = mit(roh.S[n], h => schnittZ(h * Q, Q));
+    V.q10 = jeViertel(S.q10); V.q90 = jeViertel(S.q90);
+    T.forEach((t, j) => {
+      const r = roh.T[j], d = schnittZ(t.start, t.n);
+      for (const n of ['echt', 'vorh', 'basis']) if (r[n] != null) t[n] = r[n] + d;
+      if (r.bereich) t.bereich = r.bereich.map(v => v + d);
+    });
+    for (let i = 0; i < N; i++) { const w = wert(i); summe[i + 1] = summe[i] + (w == null ? 0 : w); luecken[i + 1] = luecken[i] + (w == null); }
+    unterNull.forEach(e => e.style.setProperty('stop-color', zonen ? stufenFarbe(0) : stufenFarbe(-1)));
+    Object.assign(kLand, kurve(S.echt.map((v, h) => stundenwert(h * Q)), V.echt.map((v, i) => wert(i))));
+    Object.assign(kVortag, kurve(S.vorh, V.vorh.slice()));
+    [[kVorh, 'vorh'], [kQ10, 'q10'], [kQ90, 'q90']].forEach(([k, n]) => Object.assign(k, kurve(abGrenze(S[n], S.echt, D.grenze, S.q10), abGrenze(V[n], V.echt, GRENZE, V.q10))));
+    // Tage, deren Viertelstunden fehlen (je Stunde vier gleiche Werte), folgen auch geöffnet der glatten Stundenkurve statt einer Treppe
+    [kLand, kVortag, kVorh, kQ10, kQ90].forEach(k => T.forEach(t => {
+      const tag = k.v.slice(t.start, t.start + t.n);
+      if (tag.some(v => v != null) && tag.every((v, i) => v === tag[i - i % Q])) k.v.splice(t.start, t.n, ...glaette(k).slice(t.start, t.start + t.n));
+    }));
+    return true;
+  }
+
   // Zusammenhängende Stücke einer Kurve als Punktfolgen; am Rand der Zeitleiste bis zur Kante verlängert
   const stuecke = (k, y, von, bis) => {
     const vf = k.v && fein > 0, s = vf ? 1 : Q, M = N / s, A = k.h, g = vf ? glaette(k) : null, aus = [];
@@ -1204,7 +1238,7 @@ try { (() => {
     T.forEach((t, j) => {
       const bl = [];
       for (let h = Math.max(t.start, frueh()) >> 2, ende = (t.start + t.n) / Q, a = -1; h <= ende; h++) {
-        const ja = h < ende && (S.echt[h] != null ? S.echt[h] < 0 : S.neg[h] >= D.negativ_ab);
+        const ja = h < ende && (S.echt[h] != null ? roh.S.echt[h] < 0 : S.neg[h] >= D.negativ_ab);
         if (ja) { if (a < 0) a = h; if (S.echt[h] == null) hoch = Math.max(hoch, S.neg[h]); } else if (a >= 0) { bl.push(stundeText(a * Q, (h - a) * Q) + ' Uhr'); a = -1; }
       }
       if (bl.length) (t.fest ? fest : offen).push(`${kurz(j)} ${bl.join(', ')}`);
@@ -1220,6 +1254,7 @@ try { (() => {
     });
     $('#hinweis-boerse').hidden = end;
     $('#hinweis-end').hidden = !end;
+    $('#netz').hidden = !end || !NZ;
     document.querySelectorAll('[data-einheit]').forEach(x => { setzText(x, x.dataset.einheit === 'lang' ? einhLang() : einh()); });
     beschrifte();
     zeigeFahne();
@@ -1229,11 +1264,15 @@ try { (() => {
     if (akt >= 0) zeigeStunde(akt, aktL);
     zeichne();
   }
+  function rechneNeu() {                     // Preisart oder Netzentgelte: Die günstigste Zeit kann eine andere sein, die Fahne gleitet hin
+    if (stelleNetz()) { rechne(); lege(true); }
+    aktualisiere();
+  }
   const setze = (gruppe, w) => {
     if ((gruppe === 'preis' ? end : eur) === (w === 'end' || w === 'eur')) return;
     if (gruppe === 'preis') end = w === 'end'; else eur = w === 'eur';
     merke();
-    aktualisiere();
+    rechneNeu();
     if (!ruhig.matches)                      // neue Zahlen kurz aufblenden statt springen
       document.querySelectorAll('.wert b, .f-wert, .angaben b, .terrassen .v, .plan tbody').forEach(x => x.animate([{ opacity: .25 }, { opacity: 1 }], { duration: 260, easing: 'ease-out' }));
   };
@@ -1254,6 +1293,8 @@ try { (() => {
   });
   eingabe.addEventListener('change', zeigeAufschlag);
   zeigeAufschlag();
+  const zeigeNetz = NZ ? NZ.starte(() => datumsuhr.format(new Date()).slice(0, 10), rechneNeu) : () => {};
+  stelleNetz();
 
   // ---------------------------------------------------------------- Uhr: jede Minute und bei Rückkehr zur Seite
   // Vergangene Viertelstunden fallen aus jeder Empfehlung, um Mitternacht wechseln „Heute“ und „Morgen“
@@ -1264,6 +1305,7 @@ try { (() => {
     const [tag, zeit] = datumsuhr.format(new Date()).split(' '), stand = `${tag} ${zeit.slice(0, 2)} ${Math.floor(zeit.slice(3) / 15)}`;
     if (stand !== uhrStand) {
       uhrStand = stand;
+      if (heute && tag.slice(0, 4) !== heute.slice(0, 4)) zeigeNetz();   // neues Jahr, neues Preisblatt
       heute = tag; ih = T.findIndex(t => t.datum === heute);
       const aus = frueh() > N - Q;
       $('#veraltet').hidden = !(aus || tag > folgetag || tag === folgetag && zeit >= '10');

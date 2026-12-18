@@ -17,9 +17,9 @@
 <link rel="canonical" href="https://strompreisvorschau.de/smarthome/">
 <meta property="og:url" content="https://strompreisvorschau.de/smarthome/">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../stil.css?v=8e7556fa8a">
+<link rel="stylesheet" href="../stil.css?v=f1d93703d8">
 <script type="speculationrules">{"prefetch":[{"where":{"href_matches":"/*"},"eagerness":"moderate"}]}</script>
-<script src="../zaehler.js?v=8e7556fa8a" data-ziel="https://finnehrke.goatcounter.com/count" defer></script>
+<script src="../zaehler.js?v=f1d93703d8" data-ziel="https://finnehrke.goatcounter.com/count" defer></script>
 </head>
 <body>
 <a class="sprung" href="#inhalt">Zum Inhalt</a>
@@ -34,7 +34,17 @@
 <article class="text">
 <h1>Strompreise im Smart Home</h1>
 <section><h2>Endpreis</h2><div>
-<p hidden data-nur-mit-skript>Börsenpreis × 1,19 + <label class="feld"><input id="aufschlag" class="aufschlag" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="19,0" aria-label="Aufschlag in Cent pro Kilowattstunde, inklusive Mehrwertsteuer"><span aria-hidden="true">ct</span></label> für Netzentgelte, Steuern und Umlagen</p>
+<p hidden data-nur-mit-skript>Börsenpreis × 1,19 + <label class="feld"><input id="aufschlag" class="aufschlag" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="19,0" aria-label="Aufschlag in Cent pro Kilowattstunde, inklusive Mehrwertsteuer"><span aria-hidden="true">ct</span></label> brutto für Netzentgelte, Steuern und Umlagen</p>
+<div class="netz" id="netz" hidden>
+<label class="netz-wahl">Netzentgelte <span class="feld"><select id="netz-wahl"><option value="">immer gleich</option><optgroup label="Zeitabhängig (§ 14a, Modul 3)"><option value="eigen">Eigene Werte</option><option value="badenova-netze">badenovaNETZE</option><option value="bayernwerk-netz">Bayernwerk Netz</option><option value="bs-netz">Braunschweiger Netz</option><option value="donetz">Dortmunder Netz</option><option value="enercity-netz">enercity Netz (Hannover)</option><option value="ewe-netz">EWE NETZ</option><option value="hamburger-energienetze">Hamburger Energienetze</option><option value="lew-verteilnetz">LEW Verteilnetz</option><option value="mitnetz-strom">MITNETZ STROM</option><option value="mvv-netze">MVV Netze (Mannheim)</option><option value="netz-leipzig">Netz Leipzig</option><option value="netze-bw">Netze BW</option><option value="netze-duisburg">Netze Duisburg</option><option value="netz-duesseldorf">Netzgesellschaft Düsseldorf</option><option value="ngp-potsdam">Netzgesellschaft Potsdam</option><option value="rheinnetz">RheinNetz (Köln)</option><option value="stromnetz-berlin">Stromnetz Berlin</option><option value="stuttgart-netze">Stuttgart Netze</option><option value="swm-infrastruktur">SWM Infrastruktur (München)</option><option value="ten-thueringen">Thüringer Energienetze</option><option value="westnetz">Westnetz</option></optgroup></select></span></label>
+<div class="netz-werte" id="netz-werte" hidden>
+<p class="niedrig"><span>Niedertarif</span> <span><label class="feld"><input id="netz-ntz" class="zeiten" type="text" autocomplete="off" spellcheck="false" aria-label="Niedertarif, Uhrzeiten" placeholder="0–6"><span aria-hidden="true">Uhr</span></label> <label class="feld"><input id="netz-nt" class="aufschlag" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="Niedertarif, Netzentgelt in Cent pro Kilowattstunde ohne Mehrwertsteuer"><span aria-hidden="true">ct</span></label></span></p>
+<p><span>Standardtarif</span> <span><label class="feld"><input id="netz-st" class="aufschlag" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="Standardtarif, Netzentgelt in Cent pro Kilowattstunde ohne Mehrwertsteuer"><span aria-hidden="true">ct</span></label></span></p>
+<p class="hoch"><span>Hochtarif</span> <span><label class="feld"><input id="netz-htz" class="zeiten" type="text" autocomplete="off" spellcheck="false" aria-label="Hochtarif, Uhrzeiten" placeholder="17–21"><span aria-hidden="true">Uhr</span></label> <label class="feld"><input id="netz-ht" class="aufschlag" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="Hochtarif, Netzentgelt in Cent pro Kilowattstunde ohne Mehrwertsteuer"><span aria-hidden="true">ct</span></label></span></p>
+<p role="group" aria-label="Quartale"><span>Quartale</span> <span class="quartale"><label><input type="checkbox" data-q="1" aria-label="1. Quartal"><span aria-hidden="true">1</span></label><label><input type="checkbox" data-q="2" aria-label="2. Quartal"><span aria-hidden="true">2</span></label><label><input type="checkbox" data-q="3" aria-label="3. Quartal"><span aria-hidden="true">3</span></label><label><input type="checkbox" data-q="4" aria-label="4. Quartal"><span aria-hidden="true">4</span></label></span></p>
+<p class="dazu"><span id="netz-ruht" hidden>Zurzeit gilt ganztags der Standardtarif.</span> <span>Preise netto</span> <a id="netz-blatt" hidden rel="noopener"></a></p>
+</div>
+</div>
 <noscript><p>Börsenpreis × 1,19 + 19,0 ct für Netzentgelte, Steuern und Umlagen</p></noscript>
 </div></section>
 <section><h2>Home Assistant</h2><div>
@@ -51,25 +61,49 @@
 
 template:
   - sensor:
+      - name: Strompreis Endpreise
+        unique_id: strompreisvorschau_endpreise
+        device_class: timestamp
+        availability: "{{ has_value('sensor.strompreis_daten') }}"
+        state: "{{ states('sensor.strompreis_daten') }}"
+        attributes:
+          start: "{{ state_attr('sensor.strompreis_daten', 'start') }}"
+          preise: &gt;
+            {% set aufschlag = <b data-wert="brutto">19.0</b> %}
+            {% set monate = <b data-wert="monate">[]</b> %}
+            {% set zonen = <b data-wert="zonen">[]</b> %}
+            {% set start = state_attr('sensor.strompreis_daten', 'start') | as_datetime %}
+            {% set neu = namespace(preise=[], aufschlag=0) %}
+            {% for preis in state_attr('sensor.strompreis_daten', 'preise') or [] %}
+              {% set zeit = (start + timedelta(minutes=15 * loop.index0)) | as_local %}
+              {% set uhr = zeit.hour + zeit.minute / 60 %}
+              {% set neu.aufschlag = aufschlag %}
+              {% for von, bis, wert in zonen if zeit.month in monate and von &lt;= uhr &lt; bis %}
+                {% set neu.aufschlag = wert %}
+              {% endfor %}
+              {% set neu.preise = neu.preise + [(preis * 1.19 + neu.aufschlag) | round(3)] %}
+            {% endfor %}
+            {{ neu.preise }}
+
       - name: Strompreis
         unique_id: strompreisvorschau_jetzt
         unit_of_measurement: ct/kWh
         state_class: measurement
-        availability: "{{ has_value('sensor.strompreis_daten') }}"
+        availability: "{{ has_value('sensor.strompreis_endpreise') }}"
         state: &gt;
-          {% set preise = state_attr('sensor.strompreis_daten', 'preise') %}
-          {% set start = state_attr('sensor.strompreis_daten', 'start') | as_datetime %}
+          {% set preise = state_attr('sensor.strompreis_endpreise', 'preise') %}
+          {% set start = state_attr('sensor.strompreis_endpreise', 'start') | as_datetime %}
           {% set jetzt = ((now() - start).total_seconds() // 900) | int %}
-          {{ (preise[jetzt] * 1.19 + <b data-wert="brutto">19.0</b>) | round(1) }}
+          {{ preise[jetzt] | round(1) }}
 
       - name: Strompreis bester Start heute
         unique_id: strompreisvorschau_start_heute
         device_class: timestamp
-        availability: "{{ has_value('sensor.strompreis_daten') }}"
+        availability: "{{ has_value('sensor.strompreis_endpreise') }}"
         state: &gt;
           {% set stunden = 3 %}
-          {% set preise = state_attr('sensor.strompreis_daten', 'preise') %}
-          {% set start = state_attr('sensor.strompreis_daten', 'start') | as_datetime %}
+          {% set preise = state_attr('sensor.strompreis_endpreise', 'preise') %}
+          {% set start = state_attr('sensor.strompreis_endpreise', 'start') | as_datetime %}
           {% set von = ((today_at('00:00') - start).total_seconds() // 900) | int %}
           {% set bis = ((today_at('00:00') + timedelta(days=1) - start).total_seconds() // 900) | int %}
           {% set n = stunden * 4 %}
@@ -86,11 +120,11 @@ template:
       - name: Strompreis bester Start
         unique_id: strompreisvorschau_start
         device_class: timestamp
-        availability: "{{ has_value('sensor.strompreis_daten') }}"
+        availability: "{{ has_value('sensor.strompreis_endpreise') }}"
         state: &gt;
           {% set stunden = 3 %}
-          {% set preise = state_attr('sensor.strompreis_daten', 'preise') %}
-          {% set start = state_attr('sensor.strompreis_daten', 'start') | as_datetime %}
+          {% set preise = state_attr('sensor.strompreis_endpreise', 'preise') %}
+          {% set start = state_attr('sensor.strompreis_endpreise', 'start') | as_datetime %}
           {% set jetzt = ((now() - start).total_seconds() // 900) | int %}
           {% set n = stunden * 4 %}
           {% set best = namespace(summe=999999, i=jetzt) %}
@@ -106,15 +140,15 @@ template:
   - binary_sensor:
       - name: Strompreis niedrig
         unique_id: strompreisvorschau_niedrig
-        availability: "{{ has_value('sensor.strompreis_daten') }}"
+        availability: "{{ has_value('sensor.strompreis_endpreise') }}"
         state: &gt;
           {% set stunden = 4 %}
-          {% set preise = state_attr('sensor.strompreis_daten', 'preise') %}
-          {% set start = state_attr('sensor.strompreis_daten', 'start') | as_datetime %}
+          {% set preise = state_attr('sensor.strompreis_endpreise', 'preise') %}
+          {% set start = state_attr('sensor.strompreis_endpreise', 'start') | as_datetime %}
           {% set jetzt = ((now() - start).total_seconds() // 900) | int %}
           {% set von = ((today_at('00:00') - start).total_seconds() // 900) | int %}
           {% set bis = ((today_at('00:00') + timedelta(days=1) - start).total_seconds() // 900) | int %}
-          {{ preise[jetzt] &lt;= (preise[von:bis] | sort)[stunden * 4 - 1] }}</code></pre></div><dl class="werte"><div><dt><code>sensor.strompreis</code></dt><dd>Preis jetzt in ct/kWh</dd></div><div><dt><code>binary_sensor.strompreis_niedrig</code></dt><dd>an in den 4 günstigsten Stunden des Tages</dd></div><div><dt><code>sensor.strompreis_bester_start_heute</code></dt><dd>Beginn der günstigsten 3 Stunden von heute</dd></div><div><dt><code>sensor.strompreis_bester_start</code></dt><dd>Beginn der günstigsten 3 Stunden der nächsten 5 Tage</dd></div></dl>
+          {{ preise[jetzt] &lt;= (preise[von:bis] | sort)[stunden * 4 - 1] }}</code></pre></div><dl class="werte"><div><dt><code>sensor.strompreis</code></dt><dd>Preis jetzt in ct/kWh</dd></div><div><dt><code>binary_sensor.strompreis_niedrig</code></dt><dd>an in den 4 günstigsten Stunden des Tages</dd></div><div><dt><code>sensor.strompreis_bester_start_heute</code></dt><dd>Beginn der günstigsten 3 Stunden von heute</dd></div><div><dt><code>sensor.strompreis_bester_start</code></dt><dd>Beginn der günstigsten 3 Stunden der nächsten 5 Tage</dd></div><div><dt><code>sensor.strompreis_endpreise</code></dt><dd>Preis je Viertelstunde für alle Tage, als Liste</dd></div></dl>
 <p>Geräte schalten, zum Beispiel Warmwasser und Waschmaschine:</p>
 <div class="vorlage"><button type="button" hidden aria-label="Beispiel für Automationen kopieren">Kopieren</button><pre tabindex="0" role="region" aria-label="Beispiel für Automationen"><code>automation:
   - alias: Warmwasser bei niedrigem Strompreis
@@ -143,7 +177,7 @@ template:
 <div class="vorlage"><button type="button" hidden aria-label="Vorlage für die evcc-Oberfläche kopieren">Kopieren</button><pre tabindex="0" role="region" aria-label="Vorlage für die evcc-Oberfläche"><code>forecast:
   source: http
   uri: https://strompreisvorschau.de/daten/evcc.json
-charges: <b data-wert="netto">0.160</b> # Aufschlag ohne Mehrwertsteuer, €/kWh
+charges: <b data-wert="netto">0.1597</b> # Aufschlag ohne Mehrwertsteuer, €/kWh<b data-wert="evcc" data-ein="0"></b>
 tax: 0.19</code></pre></div>
 <p>Oder in <code>evcc.yaml</code>:</p>
 <div class="vorlage"><button type="button" hidden aria-label="Vorlage für evcc.yaml kopieren">Kopieren</button><pre tabindex="0" role="region" aria-label="Vorlage für evcc.yaml"><code>tariffs:
@@ -152,7 +186,7 @@ tax: 0.19</code></pre></div>
     forecast:
       source: http
       uri: https://strompreisvorschau.de/daten/evcc.json
-    charges: <b data-wert="netto">0.160</b> # Aufschlag ohne Mehrwertsteuer, €/kWh
+    charges: <b data-wert="netto">0.1597</b> # Aufschlag ohne Mehrwertsteuer, €/kWh<b data-wert="evcc" data-ein="4"></b>
     tax: 0.19</code></pre></div>
 </div></section>
 <section><h2>Andere Systeme</h2><div>
@@ -162,7 +196,8 @@ tax: 0.19</code></pre></div>
 </div></section>
 </article>
 <div id="ansage" class="unsichtbar" aria-live="polite"></div>
-<script src="../smarthome.js?v=8e7556fa8a" defer></script>
+<script src="../netz.js?v=f1d93703d8" defer></script>
+<script src="../smarthome.js?v=f1d93703d8" defer></script>
 </main>
 <footer class="fuss rahmen">
 <p>Vorhersage vom Freitag, 18. Dezember 2026, Datenstand 8 Uhr</p>

@@ -268,6 +268,34 @@ html:not(.js) .flagge { margin: 84px 0 34px var(--rand); transform: none !import
 .feld:has([aria-invalid="true"]) { border-color: var(--warn); }
 .aufschlag { all: unset; width: 2.6em; text-align: right; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
 
+/* Netzentgelte: Auswahl, bei zeitabhängigen daneben Zeiten und Preise der drei Tarife; die Farben sind die der Bodenmarken */
+.netz { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 22px; margin-left: 6px; font-size: 13px; line-height: 1.5; color: var(--text2); }
+.netz[hidden], .netz [hidden] { display: none; }
+.netz .feld { padding-left: 7px; }
+.netz .aufschlag { width: 2.9em; }
+.netz select { all: unset; max-width: 15em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; font-weight: 600; color: var(--text); }
+.netz select :is(option, optgroup) { background: var(--grund); color: var(--text); }
+.netz-wahl .feld { gap: 8px; cursor: pointer; }
+.netz-wahl .feld::after { content: ""; align-self: center; width: 5px; height: 5px; margin-top: -3px; border: solid var(--text2); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); pointer-events: none; }
+.netz-werte { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 22px; }
+.netz-werte p { display: flex; align-items: center; gap: 7px; margin: 0; white-space: nowrap; }
+.netz-werte .niedrig { padding-left: 9px; border-left: 4px solid var(--billig); }
+.netz-werte .hoch { padding-left: 9px; border-left: 4px solid var(--teuer); }
+.netz-werte .dazu { white-space: normal; }
+.netz-werte .dazu a { color: inherit; }
+.zeiten { all: unset; min-width: 3.4em; field-sizing: content; text-align: right; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
+.zeiten::placeholder { color: var(--text2); opacity: .7; font-weight: 400; }
+@supports not (field-sizing: content) { .zeiten { width: 7.6em; } }
+.quartale { display: inline-flex; border: 1px solid var(--linie3); border-radius: 7px; overflow: hidden; }
+.quartale label { position: relative; min-width: 26px; text-align: center; cursor: pointer; }
+.quartale label + label { border-left: 1px solid var(--linie2); }
+.quartale input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.quartale span { display: block; padding: 1px 0; }
+.quartale input:checked + span { background: var(--flaeche2); font-weight: 600; color: var(--text); }
+.quartale input:focus-visible + span { outline: 2px solid var(--blau); outline-offset: -2px; border-radius: 6px; }
+.text .netz { margin: 14px 0 0; font-size: 15px; }
+.text .netz p { margin: 0; }
+
 /* Tag im Detail */
 .detail { margin-top: 30px; }
 .detail.neu { animation: herein .35s var(--weich); }
@@ -339,9 +367,9 @@ html:not(.js) .flagge { margin: 84px 0 34px var(--rand); transform: none !import
 .plan-tafel tbody td.vorbei { background: none; color: var(--text2); font-weight: 400; }
 .plan-tafel tr[hidden] { display: none; }
 /* Balken an der Innenkante der Zellen: fein die günstigste Zeit jedes Tages, kräftig das Zeitfenster der Fahne; über Mitternacht bleibt er am Rand offen und geht am Folgetag weiter */
-.balken { position: absolute; z-index: 1; left: calc(100% * var(--o, 0)); bottom: 0; width: calc(100% * var(--l)); height: var(--d, 3px); border-radius: 2px; background: var(--grat); box-shadow: 0 0 0 1.5px var(--grund); pointer-events: none; }
-.balken.wahl { --d: 6px; }
-.balken.weiter { border-top-right-radius: 0; border-bottom-right-radius: 0; } .balken.folge { border-top-left-radius: 0; border-bottom-left-radius: 0; }
+.plan .balken { position: absolute; z-index: 1; left: calc(100% * var(--o, 0)); bottom: 0; width: calc(100% * var(--l)); height: var(--d, 3px); border-radius: 2px; background: var(--grat); box-shadow: 0 0 0 1.5px var(--grund); pointer-events: none; }
+.plan .balken.wahl { --d: 6px; }
+.plan .balken.weiter { border-top-right-radius: 0; border-bottom-right-radius: 0; } .plan .balken.folge { border-top-left-radius: 0; border-bottom-left-radius: 0; }
 /* --l: Länge, --o: Versatz in der ersten Zelle, beide in Stunden; ohne Skript aus Klassen, die Viertelstunden zählen */
 .l1 { --l: 0.25; } .l2 { --l: 0.5; } .l3 { --l: 0.75; } .l4 { --l: 1; } .l5 { --l: 1.25; } .l6 { --l: 1.5; } .l7 { --l: 1.75; } .l8 { --l: 2; } .l9 { --l: 2.25; } .l10 { --l: 2.5; } .l11 { --l: 2.75; } .l12 { --l: 3; } .l13 { --l: 3.25; } .l14 { --l: 3.5; } .l15 { --l: 3.75; } .l16 { --l: 4; }
 .o1 { --o: 0.25; } .o2 { --o: 0.5; } .o3 { --o: 0.75; }
@@ -355,9 +383,9 @@ html:not(.js) .flagge { margin: 84px 0 34px var(--rand); transform: none !import
   .plan-tafel tbody th { position: sticky; top: 60px; z-index: 2; align-self: stretch; display: grid; place-items: center; background: var(--grund); font-size: 14px; }
   .plan-tafel thead th > [aria-hidden] { display: block; transform: translateY(-50%); line-height: 20px; }
   .plan-tafel thead th:last-child::after { top: auto; right: auto; left: 0; bottom: 0; line-height: 20px; transform: translateY(50%); }
-  .balken { left: 0; bottom: auto; top: calc(100% * var(--o, 0)); width: var(--d, 3px); height: calc(100% * var(--l)); }
-  .balken.wahl { --d: 5px; }
-  .balken.weiter { border-radius: 2px 2px 0 0; } .balken.folge { border-radius: 0 0 2px 2px; }
+  .plan .balken { left: 0; bottom: auto; top: calc(100% * var(--o, 0)); width: var(--d, 3px); height: calc(100% * var(--l)); }
+  .plan .balken.wahl { --d: 5px; }
+  .plan .balken.weiter { border-radius: 2px 2px 0 0; } .plan .balken.folge { border-radius: 0 0 2px 2px; }
 }
 @media (max-width: 1919px) { .wert { grid-column: 1 / -1; justify-self: start; } }     /* Zeit und Preis nebeneinander brauchen 230 px je Tag */
 @media (max-width: 960px) {
@@ -400,6 +428,15 @@ html:not(.js) .flagge { margin: 84px 0 34px var(--rand); transform: none !import
   .leiste .einheit-wahl:first-child { flex: 1.5; } .leiste .einheit-wahl { flex: 1; }
   .einheit-wahl button { padding-left: 6px; padding-right: 6px; }
   .boerse, .negativ { flex-basis: 100%; margin: 0; }
+  /* Netzentgelte als kleine Tabelle: links der Tarif, rechts Zeit und Preis */
+  .netz { min-width: 0; margin-left: 0; }
+  .netz-wahl { display: flex; flex: 1; min-width: 0; align-items: center; justify-content: space-between; gap: 10px; }
+  .netz-wahl .feld, .netz select { min-width: 0; } .netz .feld, .netz-wahl .feld { margin-right: 0; }
+  .netz-werte { flex-basis: 100%; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .netz-werte p { flex-wrap: wrap; justify-content: space-between; }
+  .netz-werte p > :last-child:not(a) { display: flex; margin-left: auto; flex-wrap: wrap; justify-content: flex-end; gap: 6px 4px; }
+  .netz-werte p:not(.niedrig, .hoch) { padding-left: 13px; }
+  .netz-werte .dazu { justify-content: flex-start; }
   .plan { margin: 34px calc(var(--rand) * -1) 0; }
   .plan h2 { padding-left: var(--rand); }
   .plan-tafel { grid-template-columns: 34px; column-gap: 3px; margin-top: 4px; padding-right: 3px; }     /* Platz für den Rahmen der letzten Spalte */
@@ -442,7 +479,10 @@ html:not(.js) .flagge { margin: 84px 0 34px var(--rand); transform: none !import
   .stepper button:first-child::before { left: -8px; } .stepper button:last-child::before { right: -8px; }
   .zum-besten::before, .zurueck::before, .kopf-tag::before { content: ""; position: absolute; inset: -8px 0; }
   .griff { height: 34px; }
-  .aufschlag { font-size: 16px; line-height: 40px; }
+  .aufschlag, .zeiten { font-size: 16px; line-height: 40px; }
+  .netz select { font-size: 16px; line-height: 40px; }
+  .quartale label { min-width: 44px; } .quartale span { line-height: 40px; }
+  .netz-blatt { padding: 10px 0; }
   .einheit-wahl button { padding-top: 13px; padding-bottom: 13px; }
   .kopf nav a, .fuss nav a, .tabelle summary { padding: 12px 0; }
   .marke { padding: 9px 0; }
@@ -531,6 +571,7 @@ mark.fehlt { padding: 0 4px; background: rgba(255, 196, 0, .3); color: inherit; 
 .vorlage { position: relative; max-width: 860px; }
 .vorlage pre { max-height: 420px; margin: 0; padding: 16px 18px; overflow: auto; background: var(--flaeche); border-radius: 10px; tab-size: 2; }
 .vorlage code { font-size: 13px; overflow-wrap: normal; }
+.vorlage b:empty { display: none; }
 .vorlage b { padding: 1px 4px; border-radius: 4px; background: color-mix(in srgb, var(--sonne) 42%, var(--flaeche)); font-weight: 700; }
 .vorlage button { all: unset; position: absolute; top: 10px; right: 18px; min-width: 4.4em; padding: 5px 12px; border: 1px solid var(--linie3); border-radius: 999px; background: var(--grund);
   font-size: 13px; font-weight: 600; text-align: center; cursor: pointer; transition: border-color .15s; }

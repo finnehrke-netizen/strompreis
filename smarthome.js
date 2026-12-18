@@ -1,4 +1,5 @@
-// Smart-Home-Seite: setzt den eigenen Aufschlag in die Vorlagen ein und kopiert sie. Derselbe Aufschlag gilt auf der Startseite (app.js).
+// Smart-Home-Seite: setzt den eigenen Aufschlag und die Netzentgelte (netz.js) in die Vorlagen ein und kopiert sie. Beides gilt auch auf der
+// Startseite (app.js).
 'use strict';
 (() => {
   const MWST = 1.19, feld = document.getElementById('aufschlag');
@@ -9,9 +10,12 @@
   let aufschlag = 19;
   try { const a = lese(localStorage.getItem('aufschlag') || ''); if (a != null) aufschlag = a; } catch (e) { /* Speicher gesperrt */ }
   const zeige = () => { feld.value = aufschlag.toFixed(1).replace('.', ','); feld.removeAttribute('aria-invalid'); };
+  // Vorlagen bleiben lange im Einsatz: Ab Mitte Dezember gilt das Preisblatt des neuen Jahres
+  const tag = () => new Date(Date.now() + 17 * 864e5).toISOString().slice(0, 10);
   const setze = () => {
-    document.querySelectorAll('[data-wert="brutto"]').forEach(x => { x.textContent = aufschlag.toFixed(1); });
-    document.querySelectorAll('[data-wert="netto"]').forEach(x => { x.textContent = (aufschlag / 100 / MWST).toFixed(3); });
+    const v = NETZ.vorlage(aufschlag, tag());
+    const werte = { brutto: aufschlag.toFixed(1), netto: (aufschlag / 100 / MWST).toFixed(4), zonen: v.zonen, monate: v.monate };
+    document.querySelectorAll('[data-wert]').forEach(x => { x.textContent = x.dataset.wert === 'evcc' ? v.evcc(+x.dataset.ein) : werte[x.dataset.wert]; });
   };
   feld.addEventListener('input', () => {
     const x = lese(feld.value);
@@ -23,6 +27,8 @@
   });
   feld.addEventListener('change', zeige);
   zeige();
+  NETZ.starte(tag, setze);
+  document.getElementById('netz').hidden = false;
   setze();
 
   const kopiere = async pre => {
