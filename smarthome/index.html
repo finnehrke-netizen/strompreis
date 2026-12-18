@@ -14,19 +14,26 @@
 <meta property="og:locale" content="de_DE">
 <meta property="og:title" content="Smart Home · Strompreis-Vorhersage">
 <meta property="og:description" content="Börsenstrompreise und Vorhersage für fünf Tage in Home Assistant und evcc: fertige Vorlagen, ohne Konto und Schlüssel.">
+<meta property="og:image" content="https://strompreisvorschau.de/vorschau.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Strompreis-Vorhersage">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://strompreisvorschau.de/smarthome/">
 <meta property="og:url" content="https://strompreisvorschau.de/smarthome/">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../stil.css?v=f1d93703d8">
+<link rel="apple-touch-icon" href="../symbol-180.png">
+<link rel="manifest" href="../app.webmanifest">
+<link rel="stylesheet" href="../stil.css?v=e19e28ffe8">
 <script type="speculationrules">{"prefetch":[{"where":{"href_matches":"/*"},"eagerness":"moderate"}]}</script>
-<script src="../zaehler.js?v=f1d93703d8" data-ziel="https://finnehrke.goatcounter.com/count" defer></script>
+<script src="../zaehler.js?v=e19e28ffe8" data-ziel="https://finnehrke.goatcounter.com/count" defer></script>
 </head>
 <body>
 <a class="sprung" href="#inhalt">Zum Inhalt</a>
 <svg class="sprite" aria-hidden="true"><symbol id="i-wind" viewBox="0 0 24 24"><path d="M3 8h10.5a2.5 2.5 0 1 0-2.5-2.5"/><path d="M3 12h15.5a2.5 2.5 0 1 1-2.5 2.5"/><path d="M3 16h8"/></symbol><symbol id="i-sonne" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol><symbol id="i-verbrauch" viewBox="0 0 24 24"><path d="M9 3v5M15 3v5"/><path d="M6.5 8h11v3.5a5.5 5.5 0 0 1-11 0z"/><path d="M12 17v4"/></symbol><symbol id="i-markt" viewBox="0 0 24 24"><path d="M3 20h18"/><path d="M4 20v-9l5 3.2V11l5 3.2V5h4.5v15"/></symbol><symbol id="i-rest" viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.3" class="voll"/><circle cx="12" cy="12" r="1.3" class="voll"/><circle cx="18" cy="12" r="1.3" class="voll"/></symbol><symbol id="i-basis" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></symbol><symbol id="i-kurve" viewBox="0 0 24 24"><path d="M3 17l5-6 4 3.5 4-6.5 5 4.5"/></symbol></svg>
 <header class="kopf">
 <div class="kopf-innen rahmen">
-<a class="marke" href="../"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" class="m-himmel"/><path d="M0 17C5 17 6 23 11 23S19 9 24 9S29 13 32 14V24A8 8 0 0 1 24 32H8A8 8 0 0 1 0 24Z" class="m-tal"/><path d="M16.6 17C18.8 13 20.6 9 24 9S29 13 32 14V17Z" class="m-gipfel"/><path d="M11 6V20.5" class="m-stab"/><circle cx="11" cy="23" r="2.6" class="m-fuss"/></svg><span class="marke-name">Strompreis-Vorhersage</span></a>
+<a class="marke" href="../"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" class="m-himmel"/><path d="M0 17C5 17 6 23 11 23S19 9 24 9S29 13 32 14V24A8 8 0 0 1 24 32H8A8 8 0 0 1 0 24Z" class="m-tal"/><path d="M16.6 17C18.8 13 20.6 9 24 9C29 9 29 13 32 14V17Z" class="m-gipfel"/><path d="M11 6V20.5" class="m-stab"/><circle cx="11" cy="23" r="2.6" class="m-fuss"/></svg><span class="marke-name">Strompreis-Vorhersage</span></a>
 <nav aria-label="Hauptmenü"><a href="../">Vorhersage</a><a href="../smarthome/" aria-current="page">Smart Home</a><a href="../methode/">Methode</a></nav>
 </div>
 </header>
@@ -64,7 +71,11 @@ template:
       - name: Strompreis Endpreise
         unique_id: strompreisvorschau_endpreise
         device_class: timestamp
-        availability: "{{ has_value('sensor.strompreis_daten') }}"
+        availability: &gt;
+          {% set start = state_attr('sensor.strompreis_daten', 'start') | as_datetime(none) %}
+          {% set preise = state_attr('sensor.strompreis_daten', 'preise') or [] %}
+          {{ has_value('sensor.strompreis_daten') and start is not none
+             and now() + timedelta(days=1) &lt; start + timedelta(minutes=15 * (preise | length)) }}
         state: "{{ states('sensor.strompreis_daten') }}"
         attributes:
           start: "{{ state_attr('sensor.strompreis_daten', 'start') }}"
@@ -107,15 +118,23 @@ template:
           {% set von = ((today_at('00:00') - start).total_seconds() // 900) | int %}
           {% set bis = ((today_at('00:00') + timedelta(days=1) - start).total_seconds() // 900) | int %}
           {% set n = stunden * 4 %}
-          {% set best = namespace(summe=999999, i=von) %}
-          {% for i in range(von, bis - n + 1) %}
-            {% set summe = preise[i:i + n] | sum %}
-            {% if summe &lt; best.summe %}
-              {% set best.summe = summe %}
-              {% set best.i = i %}
-            {% endif %}
-          {% endfor %}
-          {{ start + timedelta(minutes=15 * best.i) }}
+          {% set bisher = this.state | as_datetime(none) %}
+          {% set von_heute = bisher is not none and bisher &gt;= today_at('00:00') %}
+          {% if von_heute and bisher &lt;= now() %}
+            {{ bisher }}
+          {% else %}
+            {% set jetzt = ((now() - start).total_seconds() // 900) | int %}
+            {% set ab = [jetzt, bis - n] | min if von_heute else von %}
+            {% set best = namespace(summe=999999, i=ab) %}
+            {% for i in range(ab, bis - n + 1) %}
+              {% set summe = preise[i:i + n] | sum %}
+              {% if summe &lt; best.summe %}
+                {% set best.summe = summe %}
+                {% set best.i = i %}
+              {% endif %}
+            {% endfor %}
+            {{ start + timedelta(minutes=15 * best.i) }}
+          {% endif %}
 
       - name: Strompreis bester Start
         unique_id: strompreisvorschau_start
@@ -157,9 +176,14 @@ template:
         entity_id: binary_sensor.strompreis_niedrig
       - trigger: homeassistant
         event: start
-    conditions: "{{ has_value('binary_sensor.strompreis_niedrig') }}"
+      - trigger: state
+        id: ausfall
+        entity_id: binary_sensor.strompreis_niedrig
+        to: unavailable
+        for: "00:10:00"
+    conditions: "{{ has_value('binary_sensor.strompreis_niedrig') or trigger.id == 'ausfall' }}"
     actions:
-      - action: switch.turn_{{ states('binary_sensor.strompreis_niedrig') }}
+      - action: switch.turn_{{ 'on' if is_state('binary_sensor.strompreis_niedrig', 'on') else 'off' }}
         target:
           entity_id: switch.warmwasser
 
@@ -167,6 +191,11 @@ template:
     triggers:
       - trigger: time
         at: sensor.strompreis_bester_start_heute
+      - trigger: state
+        entity_id: sensor.strompreis_bester_start_heute
+    conditions: &gt;
+      {% set start = states('sensor.strompreis_bester_start_heute') | as_datetime(none) %}
+      {{ start is not none and start &lt;= now() &lt; start + timedelta(minutes=1) }}
     actions:
       - action: switch.turn_on
         target:
@@ -196,8 +225,8 @@ tax: 0.19</code></pre></div>
 </div></section>
 </article>
 <div id="ansage" class="unsichtbar" aria-live="polite"></div>
-<script src="../netz.js?v=f1d93703d8" defer></script>
-<script src="../smarthome.js?v=f1d93703d8" defer></script>
+<script src="../netz.js?v=e19e28ffe8" defer></script>
+<script src="../smarthome.js?v=e19e28ffe8" defer></script>
 </main>
 <footer class="fuss rahmen">
 <p>Vorhersage vom Freitag, 18. Dezember 2026, Datenstand 8 Uhr</p>

@@ -654,6 +654,21 @@ try { (() => {
   const kuerzer = $('#kuerzer'), laenger = $('#laenger'), stepper = $('#stepper'), zumBesten = $('#zum-besten');
   let frei = -1, fs = -1, fa = 0, fb = 3 * Q, fRaf = 0;
   let stabX = 0, fahneX = 0, fBreite = 0, fPlatz = 0, knopfX = 0, knopfY = 0, versatz = 0, vRaf = 0, vT = 0, flug = null, halt = null, haltT = 0;
+  // Kalendereintrag für das gezeigte Zeitfenster als Datei, mit Erinnerung 15 Minuten vorher
+  const kalender = $('#kalender');
+  kalender.addEventListener('click', () => {
+    const f = gewaehlt();
+    if (!f) return;
+    const utc = ms => new Date(ms).toISOString().replace(/[-:]|\.\d+/g, ''), von = D.start_ms + f.a * 9e5;
+    const text = `Günstiger Strom: ${fmt(f.w)} ${einhLang()}`;
+    const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//strompreisvorschau.de//DE', 'BEGIN:VEVENT', `UID:${utc(von)}-${dauer}@strompreisvorschau.de`,
+      `DTSTAMP:${utc(Date.now())}`, `DTSTART:${utc(von)}`, `DTEND:${utc(von + dauer * 9e5)}`, `SUMMARY:${text.replace(',', '\\,')}`, 'TRANSP:TRANSPARENT',
+      'BEGIN:VALARM', 'ACTION:DISPLAY', 'TRIGGER:-PT15M', `DESCRIPTION:${text.replace(',', '\\,')}`, 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR', ''].join('\r\n');
+    const l = document.createElement('a');
+    l.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' })); l.download = 'guenstiger-strom.ics';
+    document.body.append(l); l.click(); l.remove();
+    setTimeout(() => URL.revokeObjectURL(l.href), 6e4);
+  });
   const empfohlen = () => wahl < 0 ? bestes : vorbei(wahl) ? null : guenstig[wahl];
   const gewaehlt = () => frei < 0 ? empfohlen() : { a: frei, w: mittel(frei, dauer), j: tagVon[frei] };
   const klemme = a => Math.max(frueh(), Math.min(N - dauer, a));
@@ -686,6 +701,8 @@ try { (() => {
       laenger.setAttribute('aria-disabled', String(std() >= laengste()));
       setz(griff, { 'aria-valuemax': N - dauer - frueh(), 'aria-valuenow': f.a - frueh(), 'aria-valuetext': `${fWann.textContent}, ${fWert.textContent} ${einhLang()}${fDiff.textContent && ', ' + fDiff.textContent}` });
     }
+    kalender.hidden = !f;
+    if (f) setzText($('#kalender-t'), `${f.a === frueh() ? 'Jetzt' : tagName(f.j)} ${uhr(f.a, dauer)} Uhr in den Kalender`);
     fBis.hidden = !!t || frei >= 0 || !f;
     zumBesten.hidden = frei < 0;
     passeEin();

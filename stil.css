@@ -246,6 +246,9 @@ html:not(.js) .flagge { margin: 84px 0 34px var(--rand); transform: none !import
 
 /* Unter der Tagesleiste: Preisart und Einheit, daneben was der Preis enthält, rechts negative Preise */
 .leiste { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 20px; }
+.fuer { margin: 20px 0 0; font-size: 15px; } .fuer + .leiste { margin-top: 10px; }
+.kalender { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 7px; min-height: 36px; padding: 0 14px 0 11px; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--linie3); font-size: 14px; cursor: pointer; }
+.kalender:hover { background: var(--flaeche2); } .kalender:focus-visible { outline: 2px solid var(--blau); outline-offset: 2px; } .kalender[hidden] { display: none; }
 .negativ { display: flex; align-items: center; gap: 6px; margin: 0 0 0 auto; font-size: 14px; color: var(--warn); }
 .negativ[hidden] { display: none; }
 /* Glassprache ohne Unschärfe (darunter liegt nur der ruhige Grund): durchscheinende Schiene, Haarlinie, Lichtkante; Daumen fest, damit kein Kontrast sinkt */
@@ -358,9 +361,7 @@ html:not(.js) .flagge { margin: 84px 0 34px var(--rand); transform: none !import
 .plan-tafel :is(th, td) { padding: 0; font-weight: 400; }
 .plan-tafel thead { color: var(--text2); font-size: 13px; }
 .plan-tafel thead tr { height: 24px; }
-.plan-tafel thead th { position: relative; text-align: left; }
-.plan-tafel thead th > [aria-hidden] { display: inline-block; transform: translateX(-50%); }
-.plan-tafel thead th:last-child::after { content: "24"; position: absolute; top: 0; right: 0; transform: translateX(50%); }
+.plan-tafel thead th { position: relative; text-align: center; }
 .plan-tafel tbody tr { height: 38px; margin-bottom: 6px; }
 .plan-tafel tbody th { align-self: center; text-align: left; font-size: 15px; white-space: nowrap; }
 .plan-tafel tbody td { position: relative; display: grid; place-items: center; background: var(--f, transparent); color: var(--z, inherit); font-weight: 500; }
@@ -381,8 +382,7 @@ html:not(.js) .flagge { margin: 84px 0 34px var(--rand); transform: none !import
   .plan-tafel.lang { grid-template-rows: 34px repeat(25, 28px); }
   .plan-tafel :is(thead, tbody, tr) { display: contents; }
   .plan-tafel tbody th { position: sticky; top: 60px; z-index: 2; align-self: stretch; display: grid; place-items: center; background: var(--grund); font-size: 14px; }
-  .plan-tafel thead th > [aria-hidden] { display: block; transform: translateY(-50%); line-height: 20px; }
-  .plan-tafel thead th:last-child::after { top: auto; right: auto; left: 0; bottom: 0; line-height: 20px; transform: translateY(50%); }
+  .plan-tafel thead th { display: grid; place-items: center; }
   .plan .balken { left: 0; bottom: auto; top: calc(100% * var(--o, 0)); width: var(--d, 3px); height: calc(100% * var(--l)); }
   .plan .balken.wahl { --d: 5px; }
   .plan .balken.weiter { border-radius: 2px 2px 0 0; } .plan .balken.folge { border-radius: 0 0 2px 2px; }
@@ -428,6 +428,7 @@ html:not(.js) .flagge { margin: 84px 0 34px var(--rand); transform: none !import
   .leiste .einheit-wahl:first-child { flex: 1.5; } .leiste .einheit-wahl { flex: 1; }
   .einheit-wahl button { padding-left: 6px; padding-right: 6px; }
   .boerse, .negativ { flex-basis: 100%; margin: 0; }
+  .fuer { margin-top: 16px; font-size: 14px; } .kalender { flex-basis: 100%; min-height: 44px; justify-content: center; }
   /* Netzentgelte als kleine Tabelle: links der Tarif, rechts Zeit und Preis */
   .netz { min-width: 0; margin-left: 0; }
   .netz-wahl { display: flex; flex: 1; min-width: 0; align-items: center; justify-content: space-between; gap: 10px; }
@@ -440,7 +441,6 @@ html:not(.js) .flagge { margin: 84px 0 34px var(--rand); transform: none !import
   .plan { margin: 34px calc(var(--rand) * -1) 0; }
   .plan h2 { padding-left: var(--rand); }
   .plan-tafel { grid-template-columns: 34px; column-gap: 3px; margin-top: 4px; padding-right: 3px; }     /* Platz für den Rahmen der letzten Spalte */
-  .plan-tafel thead :is(td, th) { padding-left: 6px; } .plan-tafel thead th:last-child::after { left: 6px; }
   .detail { margin-top: 28px; }
   .angaben { display: block; margin-top: 12px; }
   .angaben > div { display: flex; justify-content: space-between; align-items: baseline; padding: 9px 0 9px 12px; border-bottom: 1px solid var(--linie); }
@@ -502,7 +502,7 @@ html:not(.js) .flagge { margin: 84px 0 34px var(--rand); transform: none !import
 @media print { body { padding-top: 0; } .kopf, .veraltet { position: static; } .kopf::before, .kopf-tag { display: none; } }
 @media print {
   .buehne, .tag, .plan-tafel td, .balken { break-inside: avoid; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
-  .zurueck, .blatt, .griff, .zum-besten, .stepper button, .einheit-wahl, .ablesung, .tag.alt, nav { display: none !important; }
+  .zurueck, .blatt, .griff, .zum-besten, .kalender, .stepper button, .einheit-wahl, .ablesung, .tag.alt, nav { display: none !important; }
   /* Fahne, darunter das Bild (app.js zeichnet es in Seitenbreite), darunter die Tage ab heute */
   .buehne, .veraltet:not([hidden]) + .buehne { display: flex; flex-direction: column; margin-top: 8px; background: none; }
   .flagge { order: -1; margin: 0 0 10px var(--rand) !important; transform: none !important; }
