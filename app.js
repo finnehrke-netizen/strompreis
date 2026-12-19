@@ -808,7 +808,7 @@ try { (() => {
       setzWann(`${jetzt ? 'Jetzt' : tagName(f.j)} ${uhr(f.a, dauer)}`, ' Uhr');
       setzText(fWert, fmt(f.w));
       setzText(fIn, inZeit(f.a));
-      setzText(fDiff, d == null ? '' : g ? d ? `${zahl(Math.abs(d))} ${einh()} ${d < 0 ? 'weniger' : 'mehr'} als ${vonBis(g.a)}` : teuerste(std()) : d ? `${zahl(Math.abs(d))} ${einh()} ${d < 0 ? 'weniger' : 'mehr'} als ${b ? schmal.matches ? `${nah(b.j) ? tagName(b.j).toLowerCase() : tagName(b.j).slice(0, 2)} ${uhr(b.a, dauer)} Uhr` : `${nah(b.j) ? tagName(b.j).toLowerCase() : `am ${tagName(b.j)}`} ${vonBis(b.a)}` : `von jetzt bis ${bisUhr(frueh(), dauer)} Uhr`}` : `gleicher Preis wie von jetzt bis ${bisUhr(frueh(), dauer)} Uhr`);
+      setzText(fDiff, d == null ? '' : g ? d ? `${zahl(Math.abs(d))} ${einh()} ${d < 0 ? 'weniger' : 'mehr'} als ${vonBis(g.a)}` : teuerste(std()) : d ? `${zahl(Math.abs(d))} ${einh()} ${d < 0 ? 'weniger' : 'mehr'} als ${b ? schmal.matches ? `${nah(b.j) ? tagName(b.j).toLowerCase() : tagName(b.j).slice(0, 2)} ${uhr(b.a, dauer)} Uhr` : `${nah(b.j) ? tagName(b.j).toLowerCase() : `am ${tagName(b.j)}`} ${vonBis(b.a)}` : 'bei Start jetzt'}` : 'gleicher Preis wie bei Start jetzt');
       kuerzer.setAttribute('aria-disabled', String(std() <= 1));
       laenger.setAttribute('aria-disabled', String(std() >= laengste()));
       setz(griff, { 'aria-valuemax': N - dauer - frueh(), 'aria-valuenow': f.a - frueh(), 'aria-valuetext': `${fWann.textContent}, ${fWert.textContent} ${einhLang()}${fDiff.textContent && ', ' + fDiff.textContent}` });
@@ -1544,11 +1544,11 @@ try { (() => {
     gelaende.style.transformOrigin = `0px ${zf(yB)}px`;
     stab.style.transformOrigin = `0px ${zf(yFu)}px`;
     auf = [
-      ...wind.map((p, k) => an(p, [{ strokeDasharray: '1 1', strokeDashoffset: 1 }, { strokeDasharray: '1 1', strokeDashoffset: 0 }], { delay: 26 * k, duration: 900, easing: 'cubic-bezier(.4, 0, .2, 1)' })),
-      an(sonne, [{ opacity: 0 }, { opacity: 1 }], { delay: 420, duration: 500, easing: 'ease-out' }),
-      an(gelaende, [{ transform: 'scaleY(.02)' }, { transform: 'none' }], { delay: 80, duration: 900, easing: weich }),
-      an(stab, [{ transform: 'scaleY(0)' }, { transform: 'none' }], { delay: 620, duration: 460, easing: 'cubic-bezier(.3, .9, .3, 1)' }),
-      ...[jetztG, ...marken.map(m => m.g), ...bodenmarken, namenG, grenzeL, griff].map(el => an(el, [{ opacity: 0 }, { opacity: 1 }], { delay: 820, duration: 300, easing: 'ease-out' })),
+      ...wind.map((p, k) => an(p, [{ strokeDasharray: '1 1', strokeDashoffset: 1 }, { strokeDasharray: '1 1', strokeDashoffset: 0 }], { delay: 12 * k, duration: 440, easing: 'cubic-bezier(.4, 0, .2, 1)' })),
+      an(sonne, [{ opacity: 0 }, { opacity: 1 }], { delay: 180, duration: 260, easing: 'ease-out' }),
+      an(gelaende, [{ transform: 'scaleY(.02)' }, { transform: 'none' }], { duration: 480, easing: weich }),
+      an(stab, [{ transform: 'scaleY(0)' }, { transform: 'none' }], { delay: 280, duration: 260, easing: 'cubic-bezier(.3, .9, .3, 1)' }),
+      ...[jetztG, ...marken.map(m => m.g), ...bodenmarken, namenG, grenzeL, griff].map(el => an(el, [{ opacity: 0 }, { opacity: 1 }], { delay: 360, duration: 180, easing: 'ease-out' })),
     ];
     Promise.allSettled(auf.map(x => x.finished)).then(eroeffnet);
     EINGABEN.forEach(n => addEventListener(n, eroeffnet, { capture: true, passive: true }));
