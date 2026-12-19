@@ -1,4 +1,4 @@
-/* Strompreis-Vorhersage: eine Stilvorlage für alle Seiten. Keine fremden Schriften, Farben in hell (Tag) und dunkel (Nacht). */
+/* Strompreisvorschau: eine Stilvorlage für alle Seiten. Keine fremden Schriften, Farben in hell (Tag) und dunkel (Nacht). */
 /* Das Komma der DIN-Schrift sieht klein wie ein Punkt aus: Dieses eine Zeichen kommt aus einer Schrift mit deutlichem Haken */
 @font-face { font-family: Komma; font-weight: 700; unicode-range: U+2C; src: local("Helvetica Neue Bold"), local("HelveticaNeue-Bold"), local("Arial Bold"), local("Arial-BoldMT"), local("Roboto Bold"), local("Liberation Sans Bold"), local("DejaVu Sans Bold"); }
 :root {

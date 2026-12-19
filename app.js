@@ -1,4 +1,4 @@
-// Strompreis-Vorhersage: der Preis als Relief unter dem Himmel aus Wind und Sonne. Ohne Bibliotheken, ohne Netzabfragen.
+// Strompreisvorschau: der Preis als Relief unter dem Himmel aus Wind und Sonne. Ohne Bibliotheken, ohne Netzabfragen.
 'use strict';
 try { (() => {
   const quelle = document.getElementById('daten');
