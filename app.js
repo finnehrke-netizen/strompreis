@@ -18,14 +18,14 @@ try { (() => {
   // Endpreis = Börsenpreis × 1,19 + Aufschlag (ct/kWh, brutto); Voreinstellung nach BDEW-Strompreisanalyse 10/2026:
   // Netzentgelte 9,24 + Stromsteuer 2,05 + Konzessionsabgabe 1,67 + Umlagen 2,95 = 15,9 ct netto, mit 19 % MwSt. 18,9 ct
   const MWST = 1.19, DAUER_MAX = 12;
-  let eur = false, end = false, aufschlag = 19, wunsch = 3;          // wunsch: eingestellte Dauer in Stunden
+  let eur = false, end = true, aufschlag = 19, wunsch = 3;           // wunsch: eingestellte Dauer in Stunden
   const leseAufschlag = s => {                                       // „18,95“ → 19: gerechnet wird mit der Stelle, die das Feld zeigt; sonst null
     const x = /^\s*\d+([.,]\d*)?\s*(ct)?\s*$/i.test(s) ? Math.round(parseFloat(s.replace(',', '.')) * 10) / 10 : NaN;
     return x <= 100 ? x : null;
   };
   try {
     eur = localStorage.getItem('einheit') === 'eur';
-    end = localStorage.getItem('preis') === 'end';
+    end = localStorage.getItem('preisart') !== 'boerse';             // ohne eigene Wahl der Endpreis
     const a = leseAufschlag(localStorage.getItem('aufschlag') || ''), l = parseInt(localStorage.getItem('dauer'), 10);
     if (a != null) aufschlag = a;
     if (l >= 1 && l <= DAUER_MAX) wunsch = l;
@@ -33,7 +33,6 @@ try { (() => {
   const merke = () => {
     try {
       localStorage.setItem('einheit', eur ? 'eur' : 'ct');
-      localStorage.setItem('preis', end ? 'end' : 'boerse');
       localStorage.setItem('aufschlag', String(aufschlag));
       localStorage.setItem('dauer', String(wunsch));
     } catch (e) { /* Speicher gesperrt */ }
@@ -1439,6 +1438,7 @@ try { (() => {
     $('#negativ').hidden = !fest.length && !offen.length;
     setzText($('#negativ-t'), [...fest, ...offen].join(', ') + (offen.length ? ` (Wahrscheinlichkeit bis ${Math.round(hoch * 100)}\u00a0%)` : ''));
   }
+  $('#hinweis-boerse').textContent = 'ohne Netzentgelte, Steuern und Umlagen';      // im HTML steht dort die Formel des Endpreises
   function aktualisiere() {
     wahlFelder.forEach(f => {
       const an = f.dataset.gruppe === 'preis' ? (end ? 'end' : 'boerse') : (eur ? 'eur' : 'ct');
@@ -1464,7 +1464,7 @@ try { (() => {
   }
   const setze = (gruppe, w) => {
     if ((gruppe === 'preis' ? end : eur) === (w === 'end' || w === 'eur')) return;
-    if (gruppe === 'preis') end = w === 'end'; else eur = w === 'eur';
+    if (gruppe === 'preis') { end = w === 'end'; try { localStorage.setItem('preisart', w); } catch (e) { /* Speicher gesperrt */ } } else eur = w === 'eur';
     merke();
     rechneNeu();
     if (!ruhig.matches)                      // neue Zahlen kurz aufblenden statt springen
