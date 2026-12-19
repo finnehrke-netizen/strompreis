@@ -230,7 +230,7 @@ try { (() => {
   const zeiger = mk('g', { class: 'zeiger' }), zeigerL = mk('line', null, zeiger), zeigerP = mk('circle', { r: 4.5 }, zeiger);
   // Namen stehen im Bild, dort wo die Sache ist (setzeNamen)
   const namenG = mk('g', { class: 'namen' }), name = (k, anker) => mk('text', { class: 'name ' + k, 'text-anchor': anker || 'start' }, namenG);
-  const nEcht = name('im-land', 'end'), nVorh = name('im-land'), nBand = name(''), nFest = name('im-land'), nVortag = name(''), nWind = name('wind-t'), nSonne = name('', 'middle');
+  const nVorh = name('im-land'), nBand = name(''), nFest = name('im-land'), nVortag = name(''), nWind = name('wind-t'), nSonne = name('', 'middle');
 
   const xb = i => W * (i - dom[0]) / (dom[1] - dom[0]);
   const xm = (i, l) => xb(i + l / 2);                                // Mitte einer Stunde oder Viertelstunde
@@ -476,15 +476,22 @@ try { (() => {
       zeig(m.g, an);
       if (!an) { m.x = -99; return; }
       setz(m.l, { x1: xb(f.a), x2: xb(f.a + dauer), y1: ys(f.w), y2: ys(f.w) });
-      setzText(m.t, fmt(f.w)); setzText(m.u, `${schmal.matches && (wahl < 0 || vorbei(wahl)) ? '' : f.j === wahl && f === guenstig[wahl] ? 'günstigste ' : 'teuerste '}${uhr(f.a, dauer)} Uhr`);
-      m.b = Math.max(18, breite(m.u.textContent) / 2);
-      m.x = Math.max(m.b + rand, Math.min(W - m.b - rand, mitte(f.a, dauer)));
+      setzText(m.t, fmt(f.w));
+      const zeit = uhr(f.a, dauer) + (schmal.matches ? '' : ' Uhr'), lang = (f.j === wahl && f === guenstig[wahl] ? 'günstigste ' : 'teuerste ') + zeit;
+      m.texte = schmal.matches && (wahl < 0 || vorbei(wahl)) ? [lang, zeit] : [lang];   // am Telefon ohne das Wort, wo es nicht hinpasst
+      const neben = b => W - rand - 38 - b;  // links neben der Preisstufe
+      m.fasse = text => {
+        setzText(m.u, text);
+        m.b = Math.max(18, breite(text) / 2);
+        m.x = Math.max(m.b + rand, Math.min(W - m.b - rand, mitte(f.a, dauer)));
+        m.y = m.hoehe(m.x);
+        const x = neben(m.b);
+        if (!ticks.links) for (let k = 0; k < n; k++) if (m.x > x && mitte(f.a, dauer) - x <= m.b && Math.abs(ticks[k].y - 11 - m.y) < 24) m.x = x;   // aber nie weit von ihrem Zeitfenster
+      };
       m.eng = Math.max(18 + rand, Math.min(W - 18 - rand, mitte(f.a, dauer)));   // Platz des Preises ohne Uhrzeit
       const ueber = (x, b) => Math.min(hoechste(x - b, x + b) ?? yB, f.a < Math.min(GRENZE, ij) ? aeusserste(kVortag, ys, x - b, x + b, Math.min) ?? yB : yB);   // höchste Stelle beider Verläufe
       m.hoehe = x => Math.max(O0 + 2, Math.min(ueber(x, 16) - 11, ys(f.w) - 11, ueber(x, m.b + 5) + 9));
-      m.y = m.hoehe(m.x);
-      const neben = W - rand - 38 - m.b;     // links neben der Preisstufe
-      if (!ticks.links) for (let k = 0; k < n; k++) if (m.x > neben && mitte(f.a, dauer) - neben <= m.b && Math.abs(ticks[k].y - 11 - m.y) < 24) m.x = neben;   // aber nie weit von ihrem Zeitfenster
+      m.fasse(lang);
     });
     stelleFenster();
     zeigeAblesung();
@@ -578,7 +585,7 @@ try { (() => {
       belegt.push([e.x - b - 4, o, e.x + 4, u + 2]);
     }
 
-    // Börsenpreis und Vorhersage: im Land, links und rechts der Grenze zwischen beiden
+    // Vorhersage: im Land, rechts der Grenze zu den feststehenden Preisen
     const knopf = frueher.hidden || getComputedStyle(frueher).display === 'none' ? 0 : KNOPF + 12, boden = Math.min(yB, yd(0)) - 10;
     const fester = end && aufschlag > 0;
     const festKante = (x0, x1, f) => {        // Oberkante des festen Anteils zwischen zwei Stellen: höchste (Math.min) oder tiefste (Math.max)
@@ -588,14 +595,13 @@ try { (() => {
       return m ?? yB;
     };
     // Platz für ein Wort: rechts oder links im Abschnitt, auf dem Grund oder knapp über dem festen Anteil
-    const platzFuer = (text, seg, rechts, oben) => {
+    const platzFuer = (text, seg, oben) => {
       const b = breite(text);
       for (let y = boden, runde = 0; runde < 2; runde++) {
         const stufen = ticks.slice(0, ticks.sichtbar).filter(e => !e.weg && e.y - 17 < y + 4 && e.u + 1 > y - 12), neben = y < boden - KNOPF ? 0 : knopf;
         const l = Math.max(seg[0] + 8, rand + neben, ...(ticks.links ? stufen.map(e => e.x + 8) : [])), r = Math.min(seg[1] - 8, W - rand - (spaeter.hidden ? 0 : neben), ...(ticks.links ? [] : stufen.map(e => e.x - e.b - 8)));
-        let x = rechts ? r - b : l;
-        if (rechts && x < xj + 4 && xj - 4 < x + b) x = xj - 10 - b;                          // nicht auf der jetzt-Linie
-        if (!rechts && t && fs >= 0 && x < xb(fs + dauer) + 4 && x + b > xb(fs) - 4) x = xb(fs + dauer) + 8;   // im Tag neben dem Zeitfenster
+        let x = l;
+        if (t && fs >= 0 && x < xb(fs + dauer) + 4 && x + b > xb(fs) - 4) x = xb(fs + dauer) + 8;   // im Tag neben dem Zeitfenster
         if (x < l - .5 || x + b > r + .5) return null;
         const kante = oben ? festKante(x, x + b, Math.min) - 8 : y;
         if (kante === y) { const tiefste = aeusserste(kLand, ys, x, x + b, Math.max); return tiefste != null && tiefste < y - 16 ? [x, y, b] : null; }
@@ -603,29 +609,23 @@ try { (() => {
       }
       return null;
     };
-    const paar = oben => [xg > 1 && xg < W ? platzFuer('steht fest', [0, xg], true, oben) : null, xg < W - 1 ? platzFuer('Vorhersage', [Math.max(0, xg), W], false, oben) : null];
-    let [pEcht, pVorh] = paar(fester);
-    if (fester && (xg > 1 && xg < W && !pEcht || xg < W - 1 && !pVorh)) [pEcht, pVorh] = paar(false);   // beide auf derselben Höhe
-    else if (pEcht && pVorh && pEcht[1] !== pVorh[1]) {
-      const y = Math.min(pEcht[1], pVorh[1]);
-      if ([pEcht, pVorh].every(p => aeusserste(kLand, ys, p[0], p[0] + p[2], Math.max) < y - 16)) pEcht[1] = pVorh[1] = y; else [pEcht, pVorh] = paar(false);
+    const seg = [Math.max(0, xg), W], vor = xg < W - 1 && (fester && platzFuer('Vorhersage', seg, true) || platzFuer('Vorhersage', seg, false));
+    zeig(nVorh, !!vor); zeig(grenzeL, !!vor && xg > 1);
+    if (vor) {
+      setze(nVorh, 'Vorhersage', vor[0], vor[1]); belegt.push([vor[0], vor[1] - 12, vor[0] + vor[2], vor[1] + 4]);
+      const kante = fester ? festKante(xg, xg, Math.min) : yB, u = vor[1] < kante ? kante : yB;   // steht der Name über dem festen Anteil, endet die Grenze dort
+      setz(grenzeL, { x1: xg, x2: xg, y1: ys(reiheBei(kLand, xg)) + 6, y2: u });
+      if (u > kante && xg > 1) belegt.push([xg - 2, kante, xg + 2, yB]);
     }
-    const imLand = (e, text, q, rechts) => { zeig(e, !!q); if (q) { setze(e, text, rechts ? q[0] + q[2] : q[0], q[1]); belegt.push([q[0], q[1] - 12, q[0] + q[2], q[1] + 4]); } return !!q; };
-    imLand(nEcht, 'steht fest', pEcht, true);
-    const vor = imLand(nVorh, 'Vorhersage', pVorh, false);
-    zeig(grenzeL, vor && xg > 1);
-    if (vor && xg > 1) setz(grenzeL, { x1: xg, x2: xg, y1: ys(reiheBei(kLand, xg)) + 6, y2: yB });
 
     // Endpreis: Name des festen Anteils unter dessen Oberkante, möglichst weit links
     let fx = null;
-    if (fester) for (const text of ['Netzentgelte, Steuern, Umlagen', 'fester Anteil'].map(s => zonen ? s : `${fmt(0)} ${einh()} ${s}`)) {
-      if (zonen && text === 'fester Anteil') break;
-      const b = breite(text), links = knopf ? rand + knopf : rand;
+    if (fester) {
+      const text = 'Netzentgelte, Steuern', b = breite(text), links = knopf ? rand + knopf : rand;
       for (let x = links; x + b <= W - rand && !fx; x += 8) {
         const y = festKante(x, x + b, Math.max) + 17;
         if (y < yB - 6 && aeusserste(kLand, ys, x, x + b, Math.max) < y - 14 && !belegt.some(r => x - 4 < r[2] && x + b + 4 > r[0] && y - 14 < r[3] && y + 4 > r[1])) fx = [x, y, text, b];
       }
-      if (fx) break;
     }
     zeig(nFest, !!fx);
     if (fx) { setze(nFest, fx[2], fx[0], fx[1]); belegt.push([fx[0], fx[1] - 12, fx[0] + fx[3], fx[1] + 4]); }
@@ -633,33 +633,38 @@ try { (() => {
     // 80 %: im Nebel über dem Grat, sonst dicht neben seinem höchsten Berg
     const i0 = Math.max(GRENZE, Math.ceil(dom[0])), i1 = Math.min(N, Math.floor(dom[1])), [o90, so90] = linie(kQ90);
     let platz = null;
-    for (const text of ['zu 80\u00a0% in diesem Bereich', '80-%-Bereich', '80\u00a0%']) {
-      const b = breite(text);
+    for (const [text, ueberhang] of [['zu 80\u00a0% in diesem Bereich', 0], ['80-%-Bereich', 0], ['80-%-Bereich', .6], ['80-%-\nBereich', 0]]) {   // ueberhang: Teil, der links über die Vorhersage hinausragen darf
+      const b = Math.max(...text.split('\n').map(breite)), h = text.includes('\n') ? 14 : 0;   // h: zweite Zeile
       let luft = 0;                          // innen: wo der Nebel am dicksten ist, auf halber Höhe, möglichst mit Abstand zu den Marken
       for (let x = Math.max(rand, xb(i0) + 6); x + b < Math.min(W - rand, xb(i1)); x += 8) {
-        const u = hoechste(x - 2, x + b + 2), o = aeusserste(kQ90, ys, x - 2, x + b + 2, Math.max), y = (u + o) / 2 + 4, g = (u - o) * (marken.some(m => m.g.style.display !== 'none' && x < m.tx + m.b + 60 && x + b > m.tx - m.b - 60) ? .4 : 1);
-        if (u - o > 18 && g > luft && frei([x, y - 12, x + b, y + 3])) { luft = g; platz = [x, y, text, true]; }
+        const u = hoechste(x - 2, x + b + 2), o = aeusserste(kQ90, ys, x - 2, x + b + 2, Math.max), y = (u + o - h) / 2 + 4, g = (u - o) * (marken.some(m => m.g.style.display !== 'none' && x < m.tx + m.b + 60 && x + b > m.tx - m.b - 60) ? .4 : 1);
+        if (u - o > 18 + h && g > luft && frei([x, y - 12, x + b, y + h + 3])) { luft = g; platz = [x, y, text, true]; }
       }
       const gipfel = [];
       for (let i = Math.ceil(i0 / so90); i < i1 / so90; i++) if (o90[i] != null && !(o90[i - 1] > o90[i]) && !(o90[i + 1] >= o90[i])) gipfel.push(i);
       gipfel.sort((a, c) => o90[c] - o90[a]);
       for (const i of gipfel.slice(0, 4)) for (const s of [1, -1]) for (let y = ys(o90[i]) + 14; !platz && y < ys(linie(kLand)[0][i]); y += 10) {
         let x = xm(i * so90, so90);
-        while (x > 0 && x < W && ys(reiheBei(kQ90, x) ?? 0) < y + 4) x += 3 * s;             // Rand des Nebels auf dieser Höhe
+        while (x > 0 && x < W && ys(reiheBei(kQ90, x) ?? 0) < y + h + 4) x += 3 * s;             // Rand des Nebels auf dieser Höhe
         x = s > 0 ? x + 7 : x - 7 - b;
-        if (x > xb(i0) && aeusserste(kQ90, ys, x, x + b, Math.min) > y + 4 && frei([x - 3, y - 12, x + b + 3, y + 4])) platz = [x, y, text];
+        if (x > xb(i0) - ueberhang * b && aeusserste(kQ90, ys, x, x + b, Math.min) > y + h + 4 && frei([x - 3, y - 12, x + b + 3, y + h + 4])) platz = [x, y, text];
       }
       if (platz) break;
     }
     zeig(nBand, !!platz);
-    if (platz) { nBand.classList.toggle('innen', !!platz[3]); setze(nBand, platz[2], platz[0], platz[1]); belegt.push([platz[0], platz[1] - 12, platz[0] + breite(platz[2]), platz[1] + 4]); }
+    if (platz) {
+      const [x, y, text, innen] = platz, [z1, z2] = text.split('\n'), b = Math.max(breite(z1), breite(z2 || ''));
+      if (nBand.dataset.text !== text) { nBand.dataset.text = text; nBand.textContent = z1; if (z2) mk('tspan', { dy: 14 }, nBand).textContent = z2; }
+      nBand.classList.toggle('innen', !!innen); setze(nBand, '', x, y, b); belegt.push([x, y - 12, x + b, y + (z2 ? 18 : 4)]);
+      if (z2) nBand.lastChild.setAttribute('x', zf(x));
+    }
 
     // Vorhersage vom Vortag: über der gepunkteten Linie, wo sie ihr am nächsten kommt, sonst im Land darunter
     platz = null;
     const a0 = Math.max(0, Math.ceil(dom[0] / Q - .5)), a1 = Math.min(D.grenze, Math.floor(jetztI() / Q), Math.floor(dom[1] / Q + .5));   // Abweichung je Stunde
-    let su = 0, n = 0;
-    for (let i = a0; i < a1; i++) if (S.echt[i] != null && S.vorh[i] != null) { su += Math.abs(S.echt[i] - S.vorh[i]); n++; }
-    if (n && !(t && t.fehler == null)) for (const text of [...(rueck ? [] : [`Vorhersage vom Vortag · mittlere Abweichung ${fmtD(t ? t.fehler : su / n)} ${einh()}`]), 'Vorhersage vom Vortag']) {
+    let n = 0;
+    for (let i = a0; i < a1; i++) if (S.echt[i] != null && S.vorh[i] != null) n++;
+    if (n && !(t && t.fehler == null)) for (const text of [...(t ? [`Vorhersage vom Vortag · mittlere Abweichung ${fmtD(t.fehler)} ${einh()}`] : []), 'Vorhersage vom Vortag']) {
       const b = breite(text);
       let beste = Infinity;
       for (let x = Math.max(rand, xb(a0 * Q) + 4); x + b < Math.min(W - rand, xb(a1 * Q)); x += 10) {
@@ -694,12 +699,14 @@ try { (() => {
     };
     const unter = (x0, x1) => Math.min(Math.max(aeusserste(kWind, ygw, x0, x1, Math.max) ?? yHi, aeusserste(kSonne, ygw, x0, x1, Math.max) ?? yHi), druck ? 1e9 : fl.offsetTop - 22);   // nie bis in die Schrift der Fahne
     const spitze = (A, a, b) => { let m = a; for (let i = a; i <= b; i++) if (A[i] > A[m] || A[m] == null) m = i; return m; };
-    const windH = spitze(S.wind, i2, i3), wb = himmelsname(nWind, `Wind bis ${gw(S.wind[windH])}\u00a0GW`, 'wind');
+    const windH = spitze(S.wind, i2, i3), wb = himmelsname(nWind, t ? `Wind bis ${gw(S.wind[windH])}\u00a0GW` : 'Wind', 'wind');
     const wx = gruende.length ? rand : Math.max(rand, Math.min(W - rand - wb, xm(windH * Q, Q) - wb / 2)), wy = unter(wx, wx + wb) + 16;
-    setze(nWind, '', wx, wy, wb);
-    const sonneH = spitze(S.sonne, i2, i3), hoch = S.sonne[sonneH], sb = himmelsname(nSonne, `Sonne bis ${gw(hoch)}\u00a0GW`, 'sonne');
+    const himmelAn = t || !schmal.matches;   // am Telefon bleibt der Himmel in der Übersicht ohne Namen
+    zeig(nWind, himmelAn);
+    if (himmelAn) setze(nWind, '', wx, wy, wb);
+    const sonneH = spitze(S.sonne, i2, i3), hoch = S.sonne[sonneH], sb = himmelsname(nSonne, t ? `Sonne bis ${gw(hoch)}\u00a0GW` : 'Sonne', 'sonne');
     let so = null;
-    if (hoch >= .5) {
+    if (himmelAn && hoch >= .5) {
       const mitteS = xm(sonneH * Q, Q), rein = x => Math.max(rand + sb / 2, Math.min(W - rand - sb / 2, x));
       let x = rein(mitteS);
       const innen = aeusserste(kSonne, ygw, x - sb / 2 - 4, x + sb / 2 + 4, Math.min) ?? yHi, drin = innen > yHi + 21 && !gruende.length;
@@ -886,12 +893,20 @@ try { (() => {
       return stabX + r - b < 6 || stabX + r + b > W - 6 ? stabX - r : stabX + r;
     };
     const unten = wahl >= 0 && !schmal.matches;                      // Knöpfe zum Blättern unten im Bild
-    marken.forEach(m => {
+    // Uhrzeit unter der Fahne, neben „Alle Tage“ oder auf einem Knopf zum Blättern
+    const verdeckt = m => !druck && (m.y - 29 < yFu && m.tx + m.b > fahneX - 6 && m.tx - m.b < fahneX + fPlatz + 6 || m.y - 29 < knopfY && m.tx + m.b > knopfX - 6 || unten && m.y > yB - 14 - KNOPF && (!frueher.hidden && m.tx - m.b < rand + KNOPF + 4 || !spaeter.hidden && m.tx + m.b > W - rand - KNOPF - 4));
+    const stelleMarke = (m, ab) => {
       if (m.x < 0) { m.tx = -99; return; }
-      m.tx = weiche(m.x, m.b); m.nur = false;
-      m.y = m.hoehe(m.tx);                                            // an der neuen Stelle kann der Verlauf höher liegen
-    });
+      for (const text of m.texte.slice(ab)) {
+        m.fasse(text);
+        m.tx = weiche(m.x, m.b); m.nur = false;
+        m.y = m.hoehe(m.tx);                                          // an der neuen Stelle kann der Verlauf höher liegen
+        if (m.tx === m.x && !verdeckt(m)) break;
+      }
+    };
+    marken.forEach(m => stelleMarke(m, 0));
     const [m1, m2] = marken;                 // zwei Marken dicht übereinander: die höhere rückt darüber, sonst steht die tiefere ohne Uhrzeit genau bei ihrem Zeitfenster
+    if (m1.tx > 0 && m2.tx > 0 && m1.texte.length > 1 && Math.abs(m1.y - m2.y) < 32 && Math.abs(m1.tx - m2.tx) < m1.b + m2.b + 4) marken.forEach(m => stelleMarke(m, 1));
     if (m1.tx > 0 && m2.tx > 0) {
       const [o, u] = m1.y <= m2.y ? [m1, m2] : [m2, m1], dx = Math.abs(o.tx - u.tx), dy = u.y - o.y;
       if (dy < 32 && dx < (dy < 14 ? u.b + o.b : u.b + 18) + 4) {
@@ -904,7 +919,7 @@ try { (() => {
     marken.forEach(m => {
       if (m.x < 0) return;
       setz(m.t, { x: m.tx, y: m.y }); setz(m.u, { x: m.tx, y: m.y - 17 });
-      m.u.classList.toggle('frei', m.nur || !druck && (m.y - 29 < yFu && m.tx + m.b > fahneX - 6 && m.tx - m.b < fahneX + fPlatz + 6 || m.y - 29 < knopfY && m.tx + m.b > knopfX - 6 || unten && m.y > yB - 14 - KNOPF && (!frueher.hidden && m.tx - m.b < rand + KNOPF + 4 || !spaeter.hidden && m.tx + m.b > W - rand - KNOPF - 4)));   // nie in der Schrift der Fahne oder unter dem Knopf daneben
+      m.u.classList.toggle('frei', m.nur || verdeckt(m));   // nie in der Schrift der Fahne oder unter dem Knopf daneben
     });
     const jb = jetztG.b, xj = jetztG.style.display === 'none' ? -99 : Math.max(jb + 4, Math.min(W - jb - 4, weiche(jetztG.x, jb)));
     jetztG.tx = xj;
