@@ -31,7 +31,7 @@
     --blau: #74b4db; --blau-band: rgba(116, 180, 219, .2); --echt: #8fa0aa;
     --billiger: #5fcf9f; --teurer: #f29a5c; --warn: #e5b566;
     --tag: #1b2a36; --nacht: #080d12; --wind: #86c1e4; --sonne: #f2b632; --sonne-kante: #f2b632;
-    --r0: #0e6f68; --r1: #23815f; --r2: #b09a5c; --r3: #cf6a2c; --r4: #c33a35; --rn: #1b517a; --teuer: #cf6a2c;
+    --r0: #0e6f68; --r1: #23815f; --r2: #d0b970; --r3: #cf6a2c; --r4: #a1283a; --rn: #1b517a; --teuer: #cf6a2c;
     --grat: #f3f6ee;
     --glas: color-mix(in srgb, var(--grund) 84%, transparent); --glas-kante: rgba(255, 255, 255, .1); --glas-licht: rgba(255, 255, 255, .06);
   }
@@ -39,13 +39,14 @@
 @view-transition { navigation: auto; }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-padding-top: 72px; }   /* Fokus und Sprungziele landen unter der Kopfleiste */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-padding-top: 72px; overflow-anchor: none; }   /* Fokus und Sprungziele landen unter der Kopfleiste; Umschalten verschiebt die Seite nicht */
+html, a, button, label, input, select, summary { touch-action: manipulation; }     /* zweimal schnell tippen zoomt nicht */
 body {
   margin: 0; padding-top: 60px; background: var(--grund); color: var(--text);
   font: 15px/1.5 var(--schrift); -webkit-font-smoothing: antialiased; font-kerning: normal;
 }
-a { color: inherit; text-decoration-color: var(--linie2); text-underline-offset: .2em; transition: text-decoration-color .15s; }
-a:hover { text-decoration-color: currentColor; }
+a { color: inherit; text-decoration-color: var(--linie3); text-underline-offset: .2em; transition: text-decoration-color .15s; }
+@media (hover: hover) { a:hover { text-decoration-color: currentColor; } }
 :focus-visible { outline: 2px solid var(--blau); outline-offset: 2px; border-radius: 4px; }
 .s-start .rahmen { max-width: none; }
 .rahmen { --rand: 24px; max-width: 1180px; margin: 0 auto; padding: 0 var(--rand); }
@@ -53,7 +54,7 @@ a:hover { text-decoration-color: currentColor; }
 @media (max-width: 640px) { .nur-breit, .uhr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }     /* am Telefon nur für das Auge weg */
 .sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
 .sprung { position: absolute; left: 12px; top: -48px; background: var(--text); color: var(--grund); padding: 8px 12px; border-radius: 8px; z-index: 20; }
-.sprung:focus { top: 8px; }
+.sprung:focus { top: 8px; } main:focus { outline: none; }
 .ic { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 .ic .voll { fill: currentColor; stroke: none; }
 /* Ohne Skript (abgeschaltet, nicht geladen oder abgebrochen: html.ohne) gilt das HTML: Antwort, kommende Tage, Stundenplan, kein leeres Bild */
@@ -61,9 +62,9 @@ html:not(.js) { --n: 6 !important; }
 html:not(.js) :is(#bild, .tag.alt, .blatt, .griff, .stepper button, .einheit-wahl) { display: none !important; }
 html:not(.js) .tag { pointer-events: none; }
 html:not(.js) .flagge { margin: 84px 0 34px var(--rand); transform: none !important; }
-/* Solange das Skript lädt, steht nichts Vorläufiges da und die Bühne hat schon ihre Höhe; nach 3 Sekunden erscheint das HTML */
+/* Solange das Skript lädt, steht nichts Vorläufiges da und die Bühne hat schon ihre Höhe; nach 5 Sekunden erscheint das HTML */
 @media (scripting: enabled) {
-  html:not([class]) .s-start :is(.flagge, .streifen, .leiste, .plan, .fuss) { animation: nachreichen 0s 3s both !important; }
+  html:not([class]) .s-start :is(.flagge, .streifen, .leiste, .plan, .fuss) { animation: nachreichen 0s 5s both !important; }
   html:not([class]) .s-start .flagge { animation-name: nachreichen, buehnenhoehe !important; }
   @keyframes nachreichen { from { visibility: hidden; } to { visibility: visible; } }
   @keyframes buehnenhoehe { from { margin: var(--fahne-oben) 0 var(--fahne-unten); } }
@@ -86,7 +87,7 @@ html:not(.js) .flagge { margin: 84px 0 34px var(--rand); transform: none !import
   transform: translate(-50%, -50%) translateY(6px); opacity: 0; visibility: hidden;
   transition: opacity .2s, transform .3s var(--weich), visibility 0s .3s, background-color .15s; }
 .kopf.mit-tag .kopf-tag { opacity: 1; visibility: visible; transform: translate(-50%, -50%); transition: opacity .2s, transform .3s var(--weich), background-color .15s; }
-.kopf-tag:hover { background: var(--glas-flaeche); }
+@media (hover: hover) { .kopf-tag:hover { background: var(--glas-flaeche); } }
 .kopf-tag:focus-visible { outline: 2px solid var(--blau); outline-offset: 1px; }
 .kt-farbe { flex: none; width: 8px; height: 8px; border-radius: 2px; }
 .marke { display: flex; align-items: center; gap: 10px; font-weight: 620; letter-spacing: -.01em; text-decoration: none; }
@@ -95,16 +96,17 @@ html:not(.js) .flagge { margin: 84px 0 34px var(--rand); transform: none !import
 .m-stab { fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; } .m-fuss { fill: #13222c; stroke: #fff; stroke-width: 2; }
 .kopf nav, .fuss nav { display: flex; gap: 18px; }
 .kopf nav a, .fuss nav a { padding: 4px 0; color: var(--text2); text-decoration: none; transition: color .15s; }
-.kopf nav a:hover, .fuss nav a:hover, .kopf nav a[aria-current] { color: var(--text); }
+.kopf nav a[aria-current] { color: var(--text); font-weight: 600; }
+@media (hover: hover) { .kopf nav a:hover, .fuss nav a:hover { color: var(--text); } }
 .fuss { margin-top: 56px; padding-top: 18px; padding-bottom: 36px; background: linear-gradient(var(--linie), var(--linie)) top center / calc(100% - 2 * var(--rand)) 1px no-repeat; display: flex; gap: 8px 24px;
   justify-content: space-between; flex-wrap: wrap; font-size: 13px; color: var(--text2); }
-.fuss p { margin: 0; }
+.fuss p { margin: 0; padding: 4px 0; }
 
 /* Hinweis auf eine alte Vorhersage: ein Band unter der Kopfleiste, der Himmel beginnt darunter */
 .veraltet { position: absolute; z-index: 3; top: 60px; left: 0; right: 0; margin: 0; padding: 0 24px; background: var(--flaeche2); color: var(--warn); font-size: 14px; line-height: 36px; white-space: nowrap; }
 
 /* Bühne: von der Seitenkante bis zur Tagesleiste ein einziges Bild. Himmel (Wind, Sonne), Fahne (die Antwort), Land (Preis) */
-.buehne { --rand: 24px; --kopf: 60px; --himmel-oben: 60px; --himmel-tief: 86px; --luft: 22px; --abstand: 26px; --land: clamp(220px, 38vh, 460px); --fuss: 46px;
+.buehne { --rand: 24px; --kopf: 60px; --himmel-oben: 60px; --himmel-tief: 86px; --luft: 22px; --abstand: 26px; --land: clamp(220px, min(38vh, 100vh - 476px), 460px); --fuss: 46px;
   position: relative; margin-top: calc(var(--kopf) * -1); background: var(--tag); overflow: hidden;
   -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .veraltet:not([hidden]) + .buehne { --himmel-oben: 106px; }
@@ -124,17 +126,28 @@ html:not(.js) .flagge { margin: 84px 0 34px var(--rand); transform: none !import
 .stepper b { min-width: 1.25em; font: 700 20px/32px var(--norm); text-align: center; font-variant-numeric: tabular-nums; }
 .stepper button, .zum-besten { all: unset; box-sizing: border-box; position: relative; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%;
   cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background-color .15s, color .15s; }
-.stepper button:hover { background: var(--flaeche2); }
+@media (hover: hover) { .stepper button:hover { background: var(--flaeche2); } }
 .stepper button:active { background: var(--text); color: var(--grund); }
 .stepper button[aria-disabled="true"] { color: var(--linie3); background: none; cursor: default; }
 :is(.stepper button, .zum-besten):focus-visible { outline: 2px solid var(--blau); outline-offset: 2px; }
 .zum-besten { display: inline-flex; gap: 6px; width: auto; margin-left: 4px; padding: 0 14px 0 10px; border-radius: 999px; pointer-events: auto; background: var(--grund); box-shadow: inset 0 0 0 1px var(--linie3); font-size: 14px; }
-.zum-besten:hover { background: var(--flaeche2); }
+@media (hover: hover) { .zum-besten:hover { background: var(--flaeche2); } }
 #f-bis { margin-left: calc(4px - var(--luecke)); }
+/* Wörter, die sich ändern lassen: Frist und Preisart */
+.wort { position: relative; display: inline-flex; align-items: center; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; pointer-events: auto; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  text-decoration: underline 1px var(--linie3); text-underline-offset: 4px; transition: text-decoration-color .15s; }
+@media (hover: hover) { .wort:hover { text-decoration-color: currentColor; } }
+.wort > span { text-decoration: inherit; }
+.wort .ic { width: 16px; height: 16px; margin: 0 -2px 0 1px; }
+button.wort::before { content: ""; position: absolute; inset: -12px -6px; }
+button.wort:focus-visible, #frist:focus-visible ~ span { outline: 2px solid var(--blau); outline-offset: 3px; border-radius: 3px; }
+.wort:disabled { text-decoration: none; pointer-events: none; }
+#frist { position: absolute; inset: -12px -8px; width: calc(100% + 16px); height: calc(100% + 24px); margin: 0; opacity: 0; font-size: 16px; cursor: pointer; }
+html:not(.js) .wort { text-decoration: none; } html:not(.js) .wort .ic { display: none; }
 .zum-besten[hidden], .nur-tag :is(.stepper, #f-nach) { display: none; }
 .f-wann { display: flex; align-items: flex-end; height: calc(1.08 * clamp(44px, 5.4vw, 92px)); margin: 0; font: 700 clamp(44px, 5.4vw, 92px)/1.08 var(--norm); letter-spacing: -.012em; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .f-wert { display: flex; align-items: baseline; gap: 4px 18px; height: 34px; font-size: 15px; }
-.f-wert b { font: 700 28px/34px var(--norm); font-variant-numeric: tabular-nums; }
+.f-wert b { font: 700 34px/34px var(--norm); font-variant-numeric: tabular-nums; }
 .f-wert [data-einheit] { color: var(--text2); }
 .f-wert span:empty { display: none; }
 
@@ -144,7 +157,7 @@ html:not(.js) .flagge { margin: 84px 0 34px var(--rand); transform: none !import
 .griff::before { content: ""; position: absolute; inset: -8px 0; }
 .griff i { width: 8px; height: 12px; border: solid currentColor; border-width: 0 1.5px; opacity: .55; }
 .griff:focus-visible { outline: 3px solid var(--blau); outline-offset: 2px; border-radius: 999px; }
-.griff.aus { visibility: hidden; }
+.griff.aus { visibility: hidden; } .griff.kurz { justify-content: center; padding: 0; } .griff.kurz .ic { display: none; }
 .fasst .griff { cursor: grabbing; }
 
 /* Ablesung: eine Stunde an der Kurve */
@@ -164,8 +177,8 @@ html:not(.js) .flagge { margin: 84px 0 34px var(--rand); transform: none !import
 .ax { stroke: var(--linie); }
 .ytext { font: 500 12px/1 var(--schrift); fill: var(--text2); font-variant-numeric: tabular-nums; }
 .hoehe, .name, .jetzt text, .marke-p text { paint-order: stroke; stroke: var(--tag); stroke-width: 3.5px; stroke-linejoin: round; stroke-opacity: .85; }
-.hoehe { fill: var(--text); }
-.stunde-t { transition: opacity .12s; }
+.hoehe { fill: var(--text); } .plaettchen { fill: var(--grund); fill-opacity: .88; transition: opacity .12s; }
+.stunde-t { transition: opacity .12s; } .zoom .stunde-t { cursor: pointer; }
 .nebel { opacity: .32; }
 .dunst { fill: var(--tag); fill-opacity: .052; }
 .hoehen { fill: none; stroke: var(--grat); stroke-width: 1; opacity: .16; }
@@ -173,9 +186,11 @@ html:not(.js) .flagge { margin: 84px 0 34px var(--rand); transform: none !import
 .zoom .schleier { opacity: .38; }
 .sockel { fill: var(--grund); }
 .altland { fill: var(--tag); opacity: .36; }
+.fest { fill: color-mix(in srgb, var(--text) 17%, var(--grund)); }
 .spalte-hl { fill: #fff; opacity: 0; transition: opacity .2s; }
 .spalte-hl.an { opacity: .22; }
 .grat { fill: none; stroke: var(--grat); stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; }
+.vortag.stumm { display: none; }
 .vortag { fill: none; stroke: var(--grat); stroke-width: 1.7; stroke-linecap: round; stroke-dasharray: .1 4; opacity: .75; }
 .null { stroke: var(--grat); stroke-width: 1; opacity: .5; }
 .null.tiefer { stroke: #fff; stroke-dasharray: 5 4; opacity: .7; }
@@ -189,34 +204,36 @@ html:not(.js) .flagge { margin: 84px 0 34px var(--rand); transform: none !import
 .marke-p .preis { font: 700 16px/1 var(--norm); fill: var(--text); font-variant-numeric: tabular-nums; }
 .jetzt text, .zeit-t, .hoehe, .name { transition: opacity .12s; }
 .jetzt line { stroke: var(--grat); stroke-dasharray: 2 3; }
-.frei, .verdeckt { opacity: 0; }
+#bild :is(.frei, .verdeckt) { opacity: 0; }     /* nur Namen im Bild: auch die Tagesleiste trägt beim Rollen „frei“ */
 .stab path { fill: none; stroke: var(--grat); stroke-width: 2; }
 .stab circle { fill: var(--tag); stroke: var(--grat); stroke-width: 3; }
 .name, .jetzt text, .zeit-t { font: 400 13px/1 var(--schrift); fill: var(--text); font-variant-numeric: tabular-nums; }
 .name.wind-t { fill: color-mix(in srgb, var(--wind) 82%, var(--text)); }
 .name .plus { font-weight: 600; fill: var(--teurer); } .name .minus { font-weight: 600; fill: var(--billiger); } .name .null { fill: var(--text); stroke: inherit; opacity: 1; }
 .name.im-land { stroke-opacity: .4; }
+@media screen and (prefers-color-scheme: dark) { .name.im-land { stroke-opacity: .8; } }
 .name.innen { stroke: none; }
 .name.drin { fill: #13222c; stroke: none; }
-.fahrt :is(.name, .grenze, .versetzt) { opacity: 0; }
+.fahrt :is(.name, .grenze, .plaettchen) { opacity: 0; }
 
 .zurueck { position: absolute; bottom: calc(var(--fuss) + var(--land) + var(--luft) - 1px); right: var(--rand); z-index: 2; display: inline-flex; align-items: center; gap: 4px; padding: 7px 14px 7px 9px; border-radius: 999px;
   border: 1px solid var(--linie3); background: var(--grund); color: var(--text); font: inherit; font-size: 14px; cursor: pointer;
   transition: border-color .15s, opacity .25s, transform .25s var(--weich); }
 #zu-heute { padding: 7px 9px 7px 14px; }
-.zurueck:hover { border-color: var(--text); }
+@media (hover: hover) { .zurueck:hover { border-color: var(--text); } }
 .zurueck:active { transform: scale(.97); }
 .zurueck[hidden] { display: inline-flex; opacity: 0; transform: translateX(8px); pointer-events: none; visibility: hidden; }
 /* Blättern: in der Übersicht durch die Zeit, im Tag zum Nachbartag */
 .blatt { all: unset; position: absolute; z-index: 1; bottom: calc(var(--fuss) + 12px); left: var(--rand); display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%;
   background: var(--grund); color: var(--text); cursor: pointer; transition: opacity .2s, transform .12s var(--weich); -webkit-tap-highlight-color: transparent; }
 .blatt.nach { left: auto; right: var(--rand); }
-.blatt:hover { transform: scale(1.08); }
+@media (hover: hover) { .blatt:hover { transform: scale(1.08); } }
 .blatt:active { transform: scale(.95); }
 .blatt:focus-visible { outline: 3px solid var(--blau); outline-offset: 2px; }
 .blatt[hidden] { display: grid; opacity: 0; visibility: hidden; }
 
 /* Tagesleiste: eine Spalte je Tag, genau unter ihrem Stück Land */
+.rollen { position: relative; } .mehr { display: none; }
 .rolle { position: relative; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; container-type: inline-size; scrollbar-width: none; }
 .rolle::-webkit-scrollbar { display: none; }
 .rolle.frei { scroll-snap-type: none; }
@@ -225,9 +242,9 @@ html:not(.js) .flagge { margin: 84px 0 34px var(--rand); transform: none !import
   border-left: 1px solid var(--linie2); cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background-color .15s; }
 .tag:first-child { border-left: 0; }
 .tag::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 5px; background: var(--f); }
-.tag:hover { background: var(--flaeche); }
+@media (hover: hover) { .tag:hover { background: var(--flaeche); } }
 .tag[aria-pressed="true"] { background: var(--text); color: var(--grund); }
-.tag:focus-visible { outline: 3px solid var(--blau); outline-offset: -4px; }
+.tag:focus-visible { outline: 3px solid var(--blau); outline-offset: -4px; } .tag[aria-pressed="true"]:focus-visible { outline-color: var(--grund); }
 .wt { grid-column: 1 / -1; font-size: 13px; color: var(--text2); white-space: nowrap; }
 .zeit { font: 700 22px/1.2 var(--norm); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .wert { font-size: 13px; color: var(--text2); font-variant-numeric: tabular-nums; justify-self: end; white-space: nowrap; }
@@ -246,9 +263,10 @@ html:not(.js) .flagge { margin: 84px 0 34px var(--rand); transform: none !import
 
 /* Unter der Tagesleiste: Preisart und Einheit, daneben was der Preis enthält, rechts negative Preise */
 .leiste { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 20px; }
-.fuer { margin: 20px 0 0; font-size: 15px; } .fuer + .leiste { margin-top: 10px; }
+.fuer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin: 16px 0 0; font-size: 15px; } .fuer p { margin: 0; } .fuer { min-height: 36px; } .fuer + .leiste { margin-top: 10px; }
 .kalender { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 7px; min-height: 36px; padding: 0 14px 0 11px; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--linie3); font-size: 14px; cursor: pointer; }
-.kalender:hover { background: var(--flaeche2); } .kalender:focus-visible { outline: 2px solid var(--blau); outline-offset: 2px; } .kalender[hidden] { display: none; }
+@media (hover: hover) { .kalender:hover { background: var(--flaeche2); } }
+.kalender:focus-visible { outline: 2px solid var(--blau); outline-offset: 2px; } .kalender[hidden] { display: none; }
 .negativ { display: flex; align-items: center; gap: 6px; margin: 0 0 0 auto; font-size: 14px; color: var(--warn); }
 .negativ[hidden] { display: none; }
 /* Glassprache ohne Unschärfe (darunter liegt nur der ruhige Grund): durchscheinende Schiene, Haarlinie, Lichtkante; Daumen fest, damit kein Kontrast sinkt */
@@ -260,41 +278,53 @@ html:not(.js) .flagge { margin: 84px 0 34px var(--rand); transform: none !import
 .einheit-wahl[data-wert="eur"]::before, .einheit-wahl[data-wert="end"]::before { transform: translateX(100%); }
 .einheit-wahl button { all: unset; position: relative; cursor: pointer; padding: 5px 14px; font-size: 13px; line-height: 18px; text-align: center; color: var(--text2); border-radius: 999px;
   transition: color .2s; -webkit-tap-highlight-color: transparent; }
-.einheit-wahl button:hover { color: var(--text); }
+@media (hover: hover) { .einheit-wahl button:hover { color: var(--text); } }
 .einheit-wahl button[aria-checked="true"] { color: var(--text); font-weight: 560; }
 .einheit-wahl button:focus-visible { outline: 2px solid var(--blau); outline-offset: 1px; }
-.boerse { margin: 0 0 0 6px; font-size: 13px; line-height: 1.5; color: var(--text2); }
+.boerse { margin: 0; font-size: 13px; line-height: 1.5; color: var(--text2); }
+/* Endpreis als Rechnung: am Computer eine Zeile, am Telefon untereinander wie ein Kassenzettel */
+.rechnung { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 6px; font-size: 13px; line-height: 1.5; color: var(--text2); font-variant-numeric: tabular-nums; }
+.rechnung[hidden], .rechnung [hidden] { display: none; }
+.rechnung p { display: flex; align-items: baseline; gap: 5px; margin: 0; }
+.rechnung i { font-style: normal; } .rechnung b { font-weight: 600; color: var(--text); } .rechnung small, .netz small { font-size: inherit; }
 .feld { display: inline-flex; align-items: baseline; gap: 3px; margin: 0 2px; padding: 1px 7px 1px 4px; border: 1px solid var(--linie3); border-radius: 7px;
   background: var(--grund); color: var(--text2); cursor: text; transition: border-color .15s, box-shadow .15s; }
-.feld:hover { border-color: var(--text2); }
+@media (hover: hover) { .feld:hover { border-color: var(--text2); } }
 .feld:focus-within { border-color: var(--blau); box-shadow: 0 0 0 3px var(--blau-band); }
-.feld:has([aria-invalid="true"]) { border-color: var(--warn); }
+.feld:has([aria-invalid="true"]) { border-color: var(--warn); box-shadow: 0 0 0 1px var(--warn); }
+.fehler { color: var(--warn); font-weight: 600; } .fehler:empty { display: none; }
 .aufschlag { all: unset; width: 2.6em; text-align: right; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
 
 /* Netzentgelte: Auswahl, bei zeitabhängigen daneben Zeiten und Preise der drei Tarife; die Farben sind die der Bodenmarken */
-.netz { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 22px; margin-left: 6px; font-size: 13px; line-height: 1.5; color: var(--text2); }
+.netz { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 22px; font-size: 13px; line-height: 1.5; color: var(--text2); }
 .netz[hidden], .netz [hidden] { display: none; }
 .netz .feld { padding-left: 7px; }
-.netz .aufschlag { width: 2.9em; }
+.netz .aufschlag { width: 2.9em; } @supports (field-sizing: content) { .netz .aufschlag { width: auto; min-width: 2.9em; field-sizing: content; } }
 .netz select { all: unset; max-width: 15em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; font-weight: 600; color: var(--text); }
 .netz select :is(option, optgroup) { background: var(--grund); color: var(--text); }
+.netz-wahl { display: flex; align-items: baseline; gap: 5px; }
 .netz-wahl .feld { gap: 8px; cursor: pointer; }
 .netz-wahl .feld::after { content: ""; align-self: center; width: 5px; height: 5px; margin-top: -3px; border: solid var(--text2); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); pointer-events: none; }
 .netz-werte { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 22px; }
 .netz-werte p { display: flex; align-items: center; gap: 7px; margin: 0; white-space: nowrap; }
+.netz-werte .paar { display: inline-flex; align-items: center; gap: 7px; } .netz-werte p > span > .paar + .paar { margin-left: 4px; }
 .netz-werte .niedrig { padding-left: 9px; border-left: 4px solid var(--billig); }
 .netz-werte .hoch { padding-left: 9px; border-left: 4px solid var(--teuer); }
 .netz-werte .dazu { white-space: normal; }
-.netz-werte .dazu a { color: inherit; }
+/* Tarife eines Netzbetreibers: als Text, nicht als Felder */
+.netz-fest { display: flex; flex-wrap: wrap; gap: 4px 22px; margin: 0; font-variant-numeric: tabular-nums; }
+#netz-ruht { flex-basis: 100%; }
+.netz-fest b { margin-left: 2px; font-weight: 600; color: var(--text); white-space: nowrap; }
+.netz-fest .niedrig { padding-left: 9px; border-left: 4px solid var(--billig); } .netz-fest .hoch { padding-left: 9px; border-left: 4px solid var(--teuer); }
 .zeiten { all: unset; min-width: 3.4em; field-sizing: content; text-align: right; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
-.zeiten::placeholder { color: var(--text2); opacity: .7; font-weight: 400; }
+.zeiten::placeholder { color: var(--text2); opacity: 1; font-weight: 400; }
 @supports not (field-sizing: content) { .zeiten { width: 7.6em; } }
-.quartale { display: inline-flex; border: 1px solid var(--linie3); border-radius: 7px; overflow: hidden; }
+.quartale { display: inline-flex; gap: 0 !important; border: 1px solid var(--linie3); border-radius: 7px; overflow: hidden; }
 .quartale label { position: relative; min-width: 26px; text-align: center; cursor: pointer; }
 .quartale label + label { border-left: 1px solid var(--linie2); }
 .quartale input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
 .quartale span { display: block; padding: 1px 0; }
-.quartale input:checked + span { background: var(--flaeche2); font-weight: 600; color: var(--text); }
+.quartale input:checked + span { background: var(--text); font-weight: 600; color: var(--grund); }
 .quartale input:focus-visible + span { outline: 2px solid var(--blau); outline-offset: -2px; border-radius: 6px; }
 .text .netz { margin: 14px 0 0; font-size: 15px; }
 .text .netz p { margin: 0; }
@@ -318,41 +348,47 @@ html:not(.js) .flagge { margin: 84px 0 34px var(--rand); transform: none !import
 .angaben b { font: 700 26px/1.25 var(--norm); color: var(--text); }
 .angaben small { font: 500 13px var(--schrift); color: var(--text2); }
 
-/* Einflüsse als Terrassen: Höhe und Farben im selben Maß wie das Land */
-.terrassen { --ho: 190px; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+/* Einflüsse als Terrassen ab null. Graue Sockel tragen jede Änderung, so bleibt die Summe als Treppe lesbar */
+.terrassen { --ho: 210px; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
 .terrassen li { position: relative; min-width: 0; }
 .saeule { position: relative; height: var(--ho); margin-top: 26px; border-bottom: 1px solid var(--linie2); }
 .balken { position: absolute; left: 0; right: 0; bottom: calc(var(--u, 0) * 1%); height: calc(var(--w, 0) * 1%); background: var(--echt);
   transition: bottom .55s var(--weich), height .55s var(--weich); }
-.terrassen li:not(.ziel) .saeule::after { content: ""; position: absolute; left: 0; right: -1px; bottom: calc(var(--e) * 1%); border-top: 1.5px solid var(--grat); transform: translateY(50%); }
+.terrassen li:not(.ziel) .saeule::after { content: ""; position: absolute; left: 0; right: -1px; bottom: calc(var(--e) * 1%); border-top: 1px solid var(--grat); }
+.terrassen .minus .saeule::after { transform: translateY(100%); }
+.saeule::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--u, 0) * 1%); background: var(--flaeche); transition: height .55s var(--weich), width .55s var(--weich); }
+.terrassen.tief .saeule::before { display: none; }
 .terrassen .minus .balken { background: var(--billig); }
 .terrassen .plus .balken { background: var(--teuer); }
-.terrassen :is(.basis, .ziel) .balken { background: linear-gradient(transparent 14px, color-mix(in srgb, var(--grund) 62%, transparent) 98px), var(--relief, var(--echt)); border-top: 2.2px solid var(--grat); }
+.terrassen :is(.basis, .ziel) .balken { background: linear-gradient(var(--farbe, var(--echt)) 20%, transparent 160%); border-top: 2.2px solid var(--grat); }
 .terrassen .v { position: absolute; left: 0; right: 0; bottom: calc(100% - 26px - var(--ho) + var(--ho) * (var(--u) + var(--w)) / 100 + 4px); top: auto; text-align: center;
   font: 700 19px/1.1 var(--norm); font-variant-numeric: tabular-nums; }
 .terrassen .v small { font: 500 12px var(--schrift); color: var(--text2); }
 .terrassen .minus .v { color: var(--billiger); }
 .terrassen .plus .v { color: var(--teurer); }
-.terrassen .name { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 7px; align-items: center; padding: 10px 14px 0 2px; font-size: 14px; }
+.terrassen .name { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 7px; align-items: center; padding: 10px 4px 0 2px; font-size: 14px; }
 .terrassen .name b { font-weight: 600; }
+@media (max-width: 1100px) { .terrassen .name { gap: 0 5px; padding-right: 0; font-size: 13.5px; } }
 .terrassen .name .ic { color: var(--text2); }
-.terrassen .d { grid-column: 1 / -1; margin-top: 2px; font-size: 12.5px; line-height: 1.4; color: var(--text2); }
+.terrassen .d { grid-column: 1 / -1; margin: 2px 10px 0 0; font-size: 13px; line-height: 1.4; color: var(--text2); }
 
 .tabelle { margin-top: 30px; font-size: 14px; }
 .tabelle summary { cursor: pointer; color: var(--text2); width: max-content; padding: 4px 0; transition: color .15s; }
-.tabelle summary:hover { color: var(--text); }
+@media (hover: hover) { .tabelle summary:hover { color: var(--text); } }
 .tabelle table { border-collapse: collapse; margin-top: 8px; font-variant-numeric: tabular-nums; }
 .tabelle th, .tabelle td { padding: 4px 22px 4px 0; text-align: right; border-bottom: 1px solid var(--linie); }
 .tabelle th:first-child { text-align: left; font-weight: 500; padding-left: 8px; }
 .tabelle thead th { color: var(--text2); font-weight: 500; }
 .tabelle thead th { vertical-align: bottom; }
-.tabelle tbody tr:hover { background: var(--flaeche); }
-.tabelle .gut { font-weight: 650; background: color-mix(in srgb, var(--billig) 26%, transparent); }
+@media (hover: hover) { .tabelle tbody tr:hover { background: var(--flaeche); } }
+.tabelle td.q { background: var(--f); color: var(--z); border-bottom-color: var(--grund); }
+.tabelle .gut { font-weight: 700; box-shadow: inset 0 -2.5px var(--z); }
 .tabelle .q { padding-right: 8px; padding-left: 8px; } .tabelle .q + :not(.q) { padding-left: 18px; }
 
 /* Stundenplan: das Relief von oben. Breit eine Zeile je Tag, schmal eine Spalte je Tag (Raster statt Tabellenlayout, die Rollen
    stehen im HTML). Die Uhrzeiten stehen an den Kanten: Das Fenster 4–7 Uhr reicht von 4 bis 7 */
 .plan { margin-top: 44px; }
+.plan-kopf { display: flex; align-items: center; gap: 10px 18px; } .js .plan small { display: none; }
 .plan h2 { margin: 0; font: 700 28px/1.2 var(--norm); }
 .plan small { margin-left: 8px; font: 400 14px var(--schrift); color: var(--text2); }
 .plan-tafel { display: block; margin-top: 10px; font-size: 14px; font-variant-numeric: tabular-nums; }
@@ -374,15 +410,17 @@ html:not(.js) .flagge { margin: 84px 0 34px var(--rand); transform: none !import
 /* --l: Länge, --o: Versatz in der ersten Zelle, beide in Stunden; ohne Skript aus Klassen, die Viertelstunden zählen */
 .l1 { --l: 0.25; } .l2 { --l: 0.5; } .l3 { --l: 0.75; } .l4 { --l: 1; } .l5 { --l: 1.25; } .l6 { --l: 1.5; } .l7 { --l: 1.75; } .l8 { --l: 2; } .l9 { --l: 2.25; } .l10 { --l: 2.5; } .l11 { --l: 2.75; } .l12 { --l: 3; } .l13 { --l: 3.25; } .l14 { --l: 3.5; } .l15 { --l: 3.75; } .l16 { --l: 4; }
 .o1 { --o: 0.25; } .o2 { --o: 0.5; } .o3 { --o: 0.75; }
+@media (hover: hover) { .plan-tafel td[data-i]:not(.vorbei) { cursor: pointer; } }
 .hier::before { content: ""; position: absolute; z-index: 1; inset: 0; border: 2px solid var(--grat); border-radius: 3px; box-shadow: inset 0 0 0 1.5px var(--grund); pointer-events: none; }
 
 @media (min-width: 1500px) { :root { --n: 8; } }
-@media (max-width: 1000px) {     /* Stundenplan gedreht: Spalten sind Tage, Zeilen Stunden */
+@media (max-width: 1100px) {     /* Stundenplan gedreht: Spalten sind Tage, Zeilen Stunden */
   .plan-tafel { display: grid; grid-auto-flow: column; grid-template-columns: 30px; grid-auto-columns: minmax(0, 1fr); grid-template-rows: 34px; grid-auto-rows: 28px; grid-template-rows: 34px repeat(24, 28px); column-gap: 4px; margin-bottom: 14px; }
   .plan-tafel.lang { grid-template-rows: 34px repeat(25, 28px); }
   .plan-tafel :is(thead, tbody, tr) { display: contents; }
   .plan-tafel tbody th { position: sticky; top: 60px; z-index: 2; align-self: stretch; display: grid; place-items: center; background: var(--grund); font-size: 14px; }
   .plan-tafel thead th { display: grid; place-items: center; }
+  .plan-tafel thead td { position: sticky; top: 60px; z-index: 3; align-self: stretch; background: var(--grund); }
   .plan .balken { left: 0; bottom: auto; top: calc(100% * var(--o, 0)); width: var(--d, 3px); height: calc(100% * var(--l)); }
   .plan .balken.wahl { --d: 5px; }
   .plan .balken.weiter { border-radius: 2px 2px 0 0; } .plan .balken.folge { border-radius: 0 0 2px 2px; }
@@ -396,8 +434,17 @@ html:not(.js) .flagge { margin: 84px 0 34px var(--rand); transform: none !import
 @media (max-width: 412px) { .kopf nav a:last-child { display: none; } }     /* „Methode“ steht auch im Fuß */
 /* flache Fenster, etwa das Telefon im Querformat */
 @media (max-height: 520px) and (min-width: 641px) {
-  .buehne { --himmel-tief: 46px; --land: 150px; --luft: 16px; --abstand: 18px; }
+  .buehne { --himmel-tief: 40px; --land: 124px; --luft: 10px; --abstand: 16px; --fuss: 42px; }
   .f-wann { font-size: 34px; height: 37px; }
+  .f-wert { height: 28px; } .f-wert b { font-size: 27px; line-height: 28px; }
+}
+
+/* Bis Tablet hochkant: Die mitrollende Zeit tritt an die Stelle des Namens, sonst liefe sie ins Menü */
+@media (max-width: 860px) {
+  .kopf-tag { left: calc(var(--rand) + 26px); transform: translateY(-50%) translateY(6px); padding: 5px 10px; }
+  .kopf.mit-tag .kopf-tag { transform: translateY(-50%); }
+  .kopf.mit-tag .marke-name { opacity: 0; }     /* nur unsichtbar: der Link behält seinen Namen */
+  .zoom #f-in { display: none; }     /* Platz für „Alle Tage“ */
 }
 
 /* Schmal: heute und die fünf kommenden Tage */
@@ -406,16 +453,13 @@ html:not(.js) .flagge { margin: 84px 0 34px var(--rand); transform: none !import
   .rahmen { --rand: 16px; }
   .kopf nav a:first-child { display: none; }
   .fuss nav { flex-wrap: wrap; }
-  .kopf-tag { left: calc(var(--rand) + 26px); transform: translateY(-50%) translateY(6px); padding: 5px 10px; }
-  .kopf.mit-tag .kopf-tag { transform: translateY(-50%); }
-  .kopf.mit-tag .marke-name { opacity: 0; }     /* nur unsichtbar: der Link behält seinen Namen */
   .marke { font-size: 15px; }
   .veraltet { padding: 0 var(--rand, 16px); }
   .buehne { --rand: 16px; --himmel-tief: 60px; --luft: 16px; --land: clamp(200px, 34vh, 300px); --fuss: 50px; --abstand: 22px; }
   .f-art { --luecke: 6px; font-size: 14px; height: 34px; }
   .f-wann { font-size: clamp(30px, 10.4vw, 46px); height: calc(1.08 * clamp(30px, 10.4vw, 46px)); }
-  .f-wert { height: 48px; flex-wrap: wrap; gap: 0 12px; align-content: flex-start; font-size: 14px; width: min-content; min-width: 100%; }
-  .f-wert b { font-size: 24px; line-height: 28px; }
+  .f-wert { height: 48px; flex-wrap: wrap; gap: 0 12px; align-content: flex-start; font-size: 14px; width: min-content; min-width: min(100% + 80px, 100vw - 2 * var(--rand)); }
+  .f-wert b { font-size: 27px; line-height: 28px; }
   #f-diff { flex-basis: 100%; line-height: 19px; }
   .name, .jetzt text, .zeit-t { font-size: 12px; }
   .zurueck { bottom: calc(var(--fuss) + var(--land) + var(--luft) + 20px); padding: 4px 12px 4px 8px; font-size: 13px; }
@@ -425,10 +469,14 @@ html:not(.js) .flagge { margin: 84px 0 34px var(--rand); transform: none !import
   .zeit { font-size: 17px; }
   .wert { justify-self: center; font-size: 13px; }
   .leiste { margin-top: 16px; gap: 8px; }
-  .leiste .einheit-wahl:first-child { flex: 1.5; } .leiste .einheit-wahl { flex: 1; }
+  .leiste .einheit-wahl { flex: 1; } .plan-kopf { justify-content: space-between; padding-right: var(--rand); }
   .einheit-wahl button { padding-left: 6px; padding-right: 6px; }
   .boerse, .negativ { flex-basis: 100%; margin: 0; }
-  .fuer { margin-top: 16px; font-size: 14px; } .kalender { flex-basis: 100%; min-height: 44px; justify-content: center; }
+  .rechnung { flex-basis: 100%; display: grid; gap: 6px; font-size: 14px; }
+  .rechnung p { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; } .rechnung p > :is(b, .feld) { order: 1; text-align: right; } .rechnung .feld { margin: 0; }
+  .rechnung .erster i { visibility: hidden; } .rechnung .summe { order: 1; grid-template-columns: minmax(0, 1fr) auto; padding-top: 6px; border-top: 1px solid var(--linie3); color: var(--text); font-weight: 600; } .rechnung .summe b { font: 700 18px/1.2 var(--norm); }
+  .rechnung small, .netz-wahl small { display: block; } .rechnung .fehler { order: 2; grid-column: 2 / -1; text-align: right; }
+  .fuer { font-size: 14px; } .kalender { flex-basis: 100%; min-height: 44px; justify-content: center; }
   /* Netzentgelte als kleine Tabelle: links der Tarif, rechts Zeit und Preis */
   .netz { min-width: 0; margin-left: 0; }
   .netz-wahl { display: flex; flex: 1; min-width: 0; align-items: center; justify-content: space-between; gap: 10px; }
@@ -438,9 +486,10 @@ html:not(.js) .flagge { margin: 84px 0 34px var(--rand); transform: none !import
   .netz-werte p > :last-child:not(a) { display: flex; margin-left: auto; flex-wrap: wrap; justify-content: flex-end; gap: 6px 4px; }
   .netz-werte p:not(.niedrig, .hoch) { padding-left: 13px; }
   .netz-werte .dazu { justify-content: flex-start; }
+  .netz-fest { flex-basis: 100%; display: grid; gap: 5px; } .netz-fest > span { display: flex; justify-content: space-between; gap: 12px; } .netz-fest > span > span { text-align: right; } .netz-fest > span:not(.niedrig, .hoch) { padding-left: 13px; } .netz-fest > .dazu { display: block; } .netz-fest .dazu a { white-space: nowrap; }
   .plan { margin: 34px calc(var(--rand) * -1) 0; }
   .plan h2 { padding-left: var(--rand); }
-  .plan-tafel { grid-template-columns: 34px; column-gap: 3px; margin-top: 4px; padding-right: 3px; }     /* Platz für den Rahmen der letzten Spalte */
+  .plan-tafel { grid-template-columns: 34px; column-gap: 3px; margin-top: 4px; padding-right: var(--rand); }
   .detail { margin-top: 28px; }
   .angaben { display: block; margin-top: 12px; }
   .angaben > div { display: flex; justify-content: space-between; align-items: baseline; padding: 9px 0 9px 12px; border-bottom: 1px solid var(--linie); }
@@ -461,17 +510,22 @@ html:not(.js) .flagge { margin: 84px 0 34px var(--rand); transform: none !import
   .saeule { height: 12px; margin: 0; border: 0; grid-row: 2; align-self: center; }
   .terrassen li:not(.ziel) .saeule::after { display: none; }
   .terrassen li .balken { top: 0; bottom: 0; right: auto; height: auto; left: calc(var(--u, 0) * 1%); width: calc(var(--w, 0) * 1%); transition: left .55s var(--weich), width .55s var(--weich); }
-  .terrassen :is(.basis, .ziel) .balken { background: var(--relief-q, var(--echt)); border: 0; border-right: 2.2px solid var(--grat); }
+  .saeule::before { top: 0; right: auto; height: auto; width: calc(var(--u, 0) * 1%); }
+  .terrassen :is(.basis, .ziel) .balken { background: var(--farbe, var(--echt)); border: 0; border-right: 2.2px solid var(--grat); }
   .terrassen .v { position: static; grid-row: 2; min-width: 54px; text-align: right; }
   .terrassen .ziel { border-top: 1px solid var(--linie2); margin-top: 4px; padding-top: 12px; }
   .kopf nav { gap: 14px; }
+  .blatt { display: none; } .blatt[hidden] { display: none; }     /* Wischen und die Tagesleiste blättern */
+  .mehr { display: block; position: absolute; left: 4px; top: 10px; width: 12px; height: 18px; color: var(--text2); pointer-events: none; } .mehr[hidden] { display: none; } .mehr .ic { width: 12px; height: 18px; }
 }
-@media (max-width: 374px) { .verschoben #f-vor, .zurueck .ic { display: none; } .zurueck, #zu-heute { padding: 4px 12px; } .plan-tafel tbody th { font-size: 12px; } }
-@media (max-width: 345px) { .buehne { --abstand: 32px; } }     /* zwei Zeilen unter dem Himmel: Wind und Sonne mit ihrer Wirkung */
+@media (max-width: 374px) { .kopf.mit-tag nav { visibility: hidden; } .marke { font-size: 14px; gap: 8px; }
+  .verschoben #f-vor, .zurueck .ic { display: none; } .zurueck, #zu-heute { padding: 4px 12px; } .plan-tafel tbody th { font-size: 12px; } }
+@media (max-width: 345px) { .buehne { --abstand: 32px; } .tabelle summary { width: auto; } .tabelle :is(th, td) { padding-left: 2px; } .tabelle .q, .tabelle .q + :not(.q) { padding-left: 2px; padding-right: 2px; } .tabelle th:first-child { padding-left: 0; } }     /* zwei Zeilen unter dem Himmel: Wind und Sonne mit ihrer Wirkung */
 @media (max-width: 360px) { .einheit-wahl button { font-size: 12px; } .f-wann { letter-spacing: -.02em; }
   .angaben dt, .angaben dd { font-size: 12px; } .angaben dt { margin-right: 6px; } .angaben dd { gap: 6px; } .angaben small { font-size: 11px; } .angaben b { font-size: 19px; min-width: 54px; } .angaben > div { padding-left: 9px; } .tabelle table { font-size: 12px; } }
 @media (min-width: 641px) { .nur-schmal { display: none; } }
 @media (pointer: coarse) {     /* Trefferflächen am Telefon mindestens 44 px */
+  .vorlage button::before { content: ""; position: absolute; inset: -8px 0; }
   .buehne:not(.zoom) .blatt { display: none; }
   .blatt { width: 44px; height: 44px; }
   .stepper button { width: 34px; height: 34px; }
@@ -482,7 +536,7 @@ html:not(.js) .flagge { margin: 84px 0 34px var(--rand); transform: none !import
   .aufschlag, .zeiten { font-size: 16px; line-height: 40px; }
   .netz select { font-size: 16px; line-height: 40px; }
   .quartale label { min-width: 44px; } .quartale span { line-height: 40px; }
-  .netz-blatt { padding: 10px 0; }
+  .netz .dazu a { display: inline-block; padding: 12px 0; }
   .einheit-wahl button { padding-top: 13px; padding-bottom: 13px; }
   .kopf nav a, .fuss nav a, .tabelle summary { padding: 12px 0; }
   .marke { padding: 9px 0; }
@@ -501,13 +555,14 @@ html:not(.js) .flagge { margin: 84px 0 34px var(--rand); transform: none !import
 }
 @media print { body { padding-top: 0; } .kopf, .veraltet { position: static; } .kopf::before, .kopf-tag { display: none; } }
 @media print {
-  .buehne, .tag, .plan-tafel td, .balken { break-inside: avoid; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .buehne, .tag, .plan-tafel td, .balken, .saeule::before { break-inside: avoid; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   .zurueck, .blatt, .griff, .zum-besten, .kalender, .stepper button, .einheit-wahl, .ablesung, .tag.alt, nav { display: none !important; }
   /* Fahne, darunter das Bild (app.js zeichnet es in Seitenbreite), darunter die Tage ab heute */
   .buehne, .veraltet:not([hidden]) + .buehne { display: flex; flex-direction: column; margin-top: 8px; background: none; }
   .flagge { order: -1; margin: 0 0 10px var(--rand) !important; transform: none !important; }
   .buehne > svg { position: static; height: auto; }
   .stepper { background: none; box-shadow: none; }
+  .wort { text-decoration: none; } .wort .ic, #frist { display: none; }
   .rolle { overflow: visible; }
   .streifen { width: 100%; grid-auto-columns: minmax(0, 1fr); }
   .plan-tafel tbody th { position: static; }
@@ -520,7 +575,18 @@ html:not(.js) .flagge { margin: 84px 0 34px var(--rand); transform: none !import
 @media (forced-colors: active) {
   .buehne, .kt-farbe, .tag::after, .balken, .plan-tafel tbody td { forced-color-adjust: none; }
   .griff, .stepper, .zum-besten { border: 1px solid ButtonBorder; }
+  .saeule::before { display: none; }
   .tag[aria-pressed="true"], .einheit-wahl button[aria-checked="true"] { outline: 3px solid Highlight; outline-offset: -3px; }
+  .tag:focus-visible:focus-visible, .einheit-wahl button:focus-visible:focus-visible { outline: 3px dashed CanvasText; outline-offset: 2px; }
+  .feld:focus-within { outline: 2px solid Highlight; outline-offset: 1px; }
+  .quartale input:checked + span { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+}
+
+/* ältere Browser: ohne cqi (bis 2022) und ohne color-mix (bis 2023) */
+@supports not (width: 1cqi) { .streifen { grid-auto-columns: calc(100vw / var(--n)); } }
+@supports not (color: color-mix(in srgb, red, red)) {
+  :root { --glas: var(--grund); --glas-flaeche: var(--flaeche); }
+  .name.wind-t { fill: var(--text); } .fest { fill: var(--flaeche2); } .entstehung .t-wind { fill: var(--wind); } .vorlage b { background: var(--flaeche2); }
 }
 
 /* Textseiten */
@@ -545,6 +611,7 @@ mark.fehlt { padding: 0 4px; background: rgba(255, 196, 0, .3); color: inherit; 
 .entstehung li > span { padding: 3px 24px 14px 0; font-size: 14px; color: var(--text2); }
 .entstehung svg { grid-column: 2; grid-row: 1 / 3; align-self: stretch; width: 100%; height: 0; min-height: 100%; }
 .entstehung path { vector-effect: non-scaling-stroke; }
+.vor-sonne .wind { stroke: #2c6f97; opacity: 1; }
 .t-wind { fill: color-mix(in srgb, var(--wind) 78%, var(--tag)); }
 .r0 { fill: var(--r0); } .r1 { fill: var(--r1); } .r2 { fill: var(--r2); } .r3 { fill: var(--r3); } .r4 { fill: var(--r4); }
 .entstehung + section { padding-top: 36px; border-top: 0; }
@@ -557,7 +624,7 @@ mark.fehlt { padding: 0 4px; background: rgba(255, 196, 0, .3); color: inherit; 
 .text section > div > p + .beleg { margin-top: 20px; }
 .beleg:last-child { padding-bottom: 0; }
 .beleg b { display: block; font: 700 clamp(44px, 5.4vw, 92px)/1.05 var(--norm); letter-spacing: -.012em; white-space: nowrap; }
-.beleg p { max-width: 360px; }
+.beleg p { max-width: 360px; } .beleg p.leise { max-width: none; }
 .beleg .leise { margin-top: 10px; }
 .t-vorh { fill: var(--r1); } .t-regel { fill: var(--flaeche2); } .t-vorh-rand { fill: var(--grat); } .t-regel-rand { fill: var(--echt); }
 .t-leer { fill: none; stroke: var(--echt); stroke-width: 1.5; }
@@ -568,17 +635,21 @@ mark.fehlt { padding: 0 4px; background: rgba(255, 196, 0, .3); color: inherit; 
 
 /* Smart Home: Vorlagen zum Kopieren */
 .text code { font: .93em/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; overflow-wrap: anywhere; }
-.vorlage { position: relative; max-width: 860px; }
-.vorlage pre { max-height: 420px; margin: 0; padding: 16px 18px; overflow: auto; background: var(--flaeche); border-radius: 10px; tab-size: 2; }
+.vorlage { position: relative; }
+.vorlage pre { margin: 0; padding: 16px 18px; overflow: auto; background: var(--flaeche); border-radius: 10px; tab-size: 2; }
 .vorlage code { font-size: 13px; overflow-wrap: normal; }
 .vorlage b:empty { display: none; }
-.vorlage b { padding: 1px 4px; border-radius: 4px; background: color-mix(in srgb, var(--sonne) 42%, var(--flaeche)); font-weight: 700; }
+.vorlage b { margin: 0 -4px; padding: 1px 4px; border-radius: 4px; background: color-mix(in srgb, var(--sonne) 42%, var(--flaeche)); font-weight: 700; }
 .vorlage button { all: unset; position: absolute; top: 10px; right: 18px; min-width: 4.4em; padding: 5px 12px; border: 1px solid var(--linie3); border-radius: 999px; background: var(--grund);
   font-size: 13px; font-weight: 600; text-align: center; cursor: pointer; transition: border-color .15s; }
 .vorlage button[hidden] { display: none; }
-.vorlage button:hover { border-color: var(--text); }
+@media (hover: hover) { .vorlage button:hover { border-color: var(--text); } }
+.vorlage .alles { top: auto; right: auto; bottom: 14px; left: 50%; transform: translateX(-50%); }
+.vorlage.lang:not(.offen) pre { max-height: 420px; overflow: auto hidden; } .vorlage.lang:not(.offen)::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 110px; border-radius: 0 0 10px 10px; background: linear-gradient(transparent, var(--flaeche) 56%); pointer-events: none; }
+.vorlage.lang .alles { z-index: 1; } .vorlage.offen pre { max-height: none; padding-bottom: 64px; }
+.vorlage.offen .alles { position: sticky; display: block; width: max-content; margin: -48px auto 14px; left: auto; bottom: 14px; transform: none; }
 .vorlage button:focus-visible, .vorlage pre:focus-visible { outline: 2px solid var(--blau); outline-offset: 2px; }
-.text .werte { max-width: 860px; margin: 20px 0 0; }
+.text .werte { margin: 20px 0 0; }
 .werte div { display: grid; grid-template-columns: minmax(0, 23em) minmax(0, 1fr); gap: 2px 24px; padding: 9px 0; border-top: 1px solid var(--linie); }
 .werte dd { margin: 0; }
 .text .werte + p { margin-top: 28px; }
@@ -605,8 +676,8 @@ mark.fehlt { padding: 0 4px; background: rgba(255, 196, 0, .3); color: inherit; 
   .zeitraum { padding-top: 10px; }
   .text section > div > :is(p, ul):first-child { padding-top: 0; }
   .zeitraum li { font-size: 12px; }
-  .vorlage pre { margin: 0 calc(-1 * var(--rand)); padding: 14px var(--rand); border-radius: 0; max-height: 340px; }
-  .vorlage button { right: 0; }
+  .vorlage pre { margin: 0 calc(-1 * var(--rand)); padding: 14px var(--rand); border-radius: 0; } .vorlage.lang:not(.offen) pre { max-height: 330px; }
+  .vorlage .kopie { right: 0; } .vorlage.lang:not(.offen)::after { left: calc(-1 * var(--rand)); right: calc(-1 * var(--rand)); border-radius: 0; }
   .werte div { display: block; }
   .zeitraum .t-name { transform: translateY(-9px); }
 }
@@ -615,10 +686,11 @@ mark.fehlt { padding: 0 4px; background: rgba(255, 196, 0, .3); color: inherit; 
   .text { padding-top: 0; }
   .entstehung { margin-top: 0; padding-top: 0; }
   .text h2 { position: static; }
+  .vorlage button, .vorlage.lang::after { display: none !important; } .vorlage.vorlage pre { max-height: none; overflow: visible; white-space: pre-wrap; }
   .entstehung, .beleg, .zeitraum, .text li { break-inside: avoid; }
   .text h2, .text section > div > p:first-child { break-after: avoid; }
 }
 
 :root{--sn:#14486b;--zn:#ffffff;--s0:#1c745f;--z0:#ffffff;--s1:#47956e;--z1:#0f1c25;--s2:#9db98b;--z2:#0f1c25;--s3:#ecdda8;--z3:#0f1c25;--s4:#ecb87d;--z4:#0f1c25;--s5:#e48e4c;--z5:#0f1c25;--s6:#cf6e38;--z6:#0f1c25;--s7:#b55433;--z7:#ffffff;--s8:#9b3a2e;--z8:#ffffff;--s9:#8e2b2b;--z9:#ffffff;--s10:#8e2b2b;--z10:#ffffff;--s11:#8e2b2b;--z11:#ffffff;--s12:#8e2b2b;--z12:#ffffff;--s13:#8e2b2b;--z13:#ffffff;--s14:#8e2b2b;--z14:#ffffff;--s15:#8e2b2b;--z15:#ffffff;--s16:#8e2b2b;--z16:#ffffff;--s17:#8e2b2b;--z17:#ffffff;--s18:#8e2b2b;--z18:#ffffff;--s19:#8e2b2b;--z19:#ffffff;}
-@media screen and (prefers-color-scheme:dark){:root{--sn:#1b517a;--zn:#ffffff;--s0:#1a7864;--z0:#ffffff;--s1:#3a845f;--z1:#ffffff;--s2:#7a905f;--z2:#0f1c25;--s3:#ae9a5c;--z3:#0f1c25;--s4:#bf874a;--z4:#0f1c25;--s5:#cb7234;--z5:#0f1c25;--s6:#cd612f;--z6:#000000;--s7:#c95332;--z7:#000000;--s8:#c54334;--z8:#ffffff;--s9:#c33a35;--z9:#ffffff;--s10:#c33a35;--z10:#ffffff;--s11:#c33a35;--z11:#ffffff;--s12:#c33a35;--z12:#ffffff;--s13:#c33a35;--z13:#ffffff;--s14:#c33a35;--z14:#ffffff;--s15:#c33a35;--z15:#ffffff;--s16:#c33a35;--z16:#ffffff;--s17:#c33a35;--z17:#ffffff;--s18:#c33a35;--z18:#ffffff;--s19:#c33a35;--z19:#ffffff;}}
+@media screen and (prefers-color-scheme:dark){:root{--sn:#1b517a;--zn:#ffffff;--s0:#1a7864;--z0:#ffffff;--s1:#3e8761;--z1:#000000;--s2:#8aa069;--z2:#0f1c25;--s3:#cdb870;--z3:#0f1c25;--s4:#d29955;--z4:#0f1c25;--s5:#d07637;--z5:#0f1c25;--s6:#c55d31;--z6:#000000;--s7:#b74937;--z7:#ffffff;--s8:#a93439;--z8:#ffffff;--s9:#a1283a;--z9:#ffffff;--s10:#a1283a;--z10:#ffffff;--s11:#a1283a;--z11:#ffffff;--s12:#a1283a;--z12:#ffffff;--s13:#a1283a;--z13:#ffffff;--s14:#a1283a;--z14:#ffffff;--s15:#a1283a;--z15:#ffffff;--s16:#a1283a;--z16:#ffffff;--s17:#a1283a;--z17:#ffffff;--s18:#a1283a;--z18:#ffffff;--s19:#a1283a;--z19:#ffffff;}}
 .kn{--f:var(--sn);--z:var(--zn)}.k0{--f:var(--s0);--z:var(--z0)}.k1{--f:var(--s1);--z:var(--z1)}.k2{--f:var(--s2);--z:var(--z2)}.k3{--f:var(--s3);--z:var(--z3)}.k4{--f:var(--s4);--z:var(--z4)}.k5{--f:var(--s5);--z:var(--z5)}.k6{--f:var(--s6);--z:var(--z6)}.k7{--f:var(--s7);--z:var(--z7)}.k8{--f:var(--s8);--z:var(--z8)}.k9{--f:var(--s9);--z:var(--z9)}.k10{--f:var(--s10);--z:var(--z10)}.k11{--f:var(--s11);--z:var(--z11)}.k12{--f:var(--s12);--z:var(--z12)}.k13{--f:var(--s13);--z:var(--z13)}.k14{--f:var(--s14);--z:var(--z14)}.k15{--f:var(--s15);--z:var(--z15)}.k16{--f:var(--s16);--z:var(--z16)}.k17{--f:var(--s17);--z:var(--z17)}.k18{--f:var(--s18);--z:var(--z18)}.k19{--f:var(--s19);--z:var(--z19)}
