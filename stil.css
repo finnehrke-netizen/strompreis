@@ -311,7 +311,7 @@ table.hoch { --lauf: 180deg; width: calc(100% + 8px); margin: 0 -4px; border-spa
 .treppe li { position: relative; display: grid; grid-template-columns: 20px minmax(0, 1fr) minmax(90px, 32%) 3.2rem; align-items: center; gap: 12px; min-height: 60px; padding: 10px 16px; }
 .treppe li + li::before { content: ""; position: absolute; left: 48px; right: 0; top: 0; height: 1px; background: var(--linie); }
 .treppe .ic { color: var(--leise); } .treppe b { text-align: right; font-weight: 600; } .w-name { font-weight: 500; line-height: 1.25rem; hyphens: auto; }
-.treppe small, .zeile small { display: block; font-size: .8125rem; line-height: 1.0625rem; font-weight: 400; color: var(--leise); }
+.ganz { display: inline-block; } .treppe small, .zeile small { display: block; font-size: .8125rem; line-height: 1.0625rem; font-weight: 400; color: var(--leise); }
 .w-gleis { position: relative; align-self: stretch; margin: -10px 5px; } .w-gleis i { position: absolute; top: 50%; left: calc(var(--a) * 100%); width: max(3px, calc((var(--b) - var(--a)) * 100%)); height: 12px; margin-top: -6px; border-radius: 3px; background: var(--kamm); }
 .w-gleis::after { content: ""; position: absolute; top: 50%; bottom: -50%; left: calc(var(--e) * 100%); width: 1px; margin-left: -.5px; background: var(--leise); opacity: .55; } li.ende .w-gleis::after { display: none; }
 .minus .w-gleis i { background: var(--gold); } .anfang .w-gleis i { width: 3px; margin-left: -1.5px; height: 18px; margin-top: -9px; background: var(--tinte); }

@@ -24,7 +24,7 @@ const sperre = (e, aus) => { if (e.ariaDisabled !== String(aus)) e.setAttribute(
 // Endpreis = Börsenpreis × 1,19 + Aufschlag (ct/kWh, brutto); Voreinstellung nach BDEW-Strompreisanalyse 10/2026:
 // Netzentgelte 9,24 + Stromsteuer 2,05 + Konzessionsabgabe 1,67 + Umlagen 2,95 = 15,9 ct netto, mit 19 % MwSt. 18,9 ct
 const MWST = 1.19, DAUER_MAX = 12;
-let eur = false, end = true, aufschlag = 19, wunsch = 3;             // wunsch: eingestellte Dauer in Stunden
+let eur = false, end = true, aufschlag = 19, eigen = false, wunsch = 3;                  // eigen: Aufschlag selbst eingetragen. wunsch: eingestellte Dauer in Stunden
 const leseAufschlag = s => {                                         // „18,95“ → 19: gerechnet wird mit der Stelle, die das Feld zeigt; sonst null
   const x = /^\s*\d+([.,]\d*)?\s*(ct)?\s*$/i.test(s) ? Math.round(parseFloat(s.replace(',', '.')) * 10) / 10 : NaN;
   return x <= 100 ? x : null;
@@ -33,7 +33,7 @@ const speicher = { lies: (k, wo = 'localStorage') => { try { return window[wo].g
 {
   eur = speicher.lies('einheit') === 'eur'; end = speicher.lies('preisart') !== 'boerse';
   const a = leseAufschlag(speicher.lies('aufschlag')), l = parseInt(speicher.lies('dauer'), 10);
-  if (a != null) aufschlag = a;
+  if (a != null) { aufschlag = a; eigen = true; }
   if (l >= 1 && l <= DAUER_MAX) wunsch = l;
 }
 const lv = v => end ? v * MWST + aufschlag * 10 : v, dv = d => end ? d * MWST : d;      // Preisniveau und Preisabstand: Börse oder Endpreis
@@ -373,12 +373,18 @@ function schreibeRueck(s) {                                          // wie weit
 // ---------------------------------------------------------------- Die Antwort
 const ansage = (() => { let t = 0; return text => { const a = $('#ansage'); a.textContent = ''; requestAnimationFrame(() => { a.textContent = text; }); clearTimeout(t); t = setTimeout(() => { a.textContent = ''; }, 5000); }; })();
 const abstandText = (w, zu) => { const d = rund(lv(w)) - rund(lv(zu)); return d ? `${zahl(Math.abs(d))} ${einh()} ${d < 0 ? 'weniger' : 'mehr'} als ` : ''; };
+const setzPassend = (e, texte) => {                                  // die erste Fassung, die in eine Zeile passt
+  const stand = `${texte[0]} ${innerWidth} ${getComputedStyle(e).fontSize}`; if (e.stand === stand) return; e.stand = stand;
+  for (const x of texte) { setzText(e, x); if (e.offsetHeight < 1.6 * parseFloat(getComputedStyle(e).lineHeight)) break; }
+};
 function schreibe() {
   const f = gewaehlt(), aus = !f; $('.antwort').hidden = griff.hidden = $('#kurz').hidden = aus; $('#kalender').disabled = aus || f.a < frueh() || f.w == null;
   if (aus) return;
   const jetzt = f.a === frueh(), best = f === bestes, alt = f.a + dauer <= frueh(), tag = jetzt ? 'Jetzt' : tagAntwort(f.j), zeit = uhr(f.a, dauer);
-  const frist = fristGilt && fristen.find(x => x.id === fristGilt).satz[+winzig.matches];      // mit Frist nennt die Zeile sie: Danach kann es günstiger werden
-  setzText($('#lage-t'), best ? frist ? `Bis ${frist} am günstigsten` : 'Strom ist am günstigsten' : alt ? 'Rückblick' : 'Ausgewählt'); $('#lage').classList.toggle('best', best); $('#heim').hidden = best || !bestes;
+  const bis = fristGilt && fristen.find(x => x.id === fristGilt).satz, laut = V.echt[f.a + dauer - 1] == null;      // mit Frist nennt die Zeile sie: Danach kann es günstiger werden. laut: Der Börsenpreis steht noch nicht fest
+  $('#lage').classList.toggle('best', best); $('#heim').hidden = best || !bestes;
+  setzPassend($('#lage-t'), !best ? [alt ? 'Rückblick' : 'Ausgewählt'] : !bis ? [laut ? 'Laut Vorhersage am günstigsten' : 'Strom ist am günstigsten']
+    : laut ? [...bis.map(x => `Bis ${x} laut Vorhersage am günstigsten`), `Vorhersage: bis ${bis[1]} am günstigsten`, `Bis ${bis[1]} laut Vorhersage`] : bis.map(x => `Bis ${x} am günstigsten`));
   setzText($('#tag'), tag); setzText($('#zeit'), zeit);
   setzText($('#preis'), `${fmt(f.w)} ${einhLang()}`); setzText($('#art'), artName());
   let v = '';
@@ -627,7 +633,7 @@ addEventListener('popstate', ausAdresse); addEventListener('hashchange', ausAdre
 
 // ---------------------------------------------------------------- Mein Preis
 const eingabe = $('#aufschlag'), meldeAufschlag = text => { eingabe.setAttribute('aria-invalid', String(!!text)); setzText($('#aufschlag-fehler'), text); };
-const zeigeAufschlag = () => { eingabe.value = aufschlag.toFixed(1).replace('.', ','); meldeAufschlag(''); };
+const zeigeAufschlag = () => { eingabe.value = aufschlag.toFixed(1).replace('.', ','); $('#vorgabe').hidden = eigen; meldeAufschlag(''); };
 function meinPreis() {                                               // der Preis des gewählten Zeitfensters als Rechnung, immer in ct/kWh: Börsenpreis mit Mehrwertsteuer, darauf der feste Teil. Mit zeitabhängigen Netzentgelten tragen sie den Rest vom Runden
   document.querySelectorAll('input[name=art]').forEach(e => { e.checked = (e.value === 'end') === end; }); document.querySelectorAll('input[name=einheit]').forEach(e => { e.checked = (e.value === 'eur') === eur; });
   $('#rechnung').hidden = $('#netz').hidden = !end; $('#nur-boerse').hidden = end;
@@ -651,7 +657,7 @@ dPreis.addEventListener('change', e => {
   neuePreise();
 });
 let bestaetigt = aufschlag;                                          // gilt, solange Falsches im Feld steht: „120“ rechnet nicht mit 12
-eingabe.addEventListener('input', () => { const x = leseAufschlag(eingabe.value); if (x != null) meldeAufschlag(''); aufschlag = x ?? bestaetigt; speicher.setz('aufschlag', String(aufschlag)); neuePreise(); });
+eingabe.addEventListener('input', () => { const x = leseAufschlag(eingabe.value); if (x != null) { meldeAufschlag(''); eigen = $('#vorgabe').hidden = true; } aufschlag = x ?? bestaetigt; if (eigen) speicher.setz('aufschlag', String(aufschlag)); neuePreise(); });
 eingabe.addEventListener('change', () => { if (leseAufschlag(eingabe.value) != null) { bestaetigt = aufschlag; zeigeAufschlag(); } else meldeAufschlag('Zahl von 0 bis 100'); });
 eingabe.addEventListener('focus', () => { if (leseAufschlag(eingabe.value) != null) bestaetigt = aufschlag; requestAnimationFrame(() => eingabe.select()); });      // Tippen ersetzt den Wert
 zeigeAufschlag();

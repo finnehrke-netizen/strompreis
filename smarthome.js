@@ -7,12 +7,12 @@
     const x = /^\s*\d+([.,]\d*)?\s*(ct)?\s*$/i.test(s) ? Math.round(parseFloat(s.replace(',', '.')) * 10) / 10 : NaN;
     return x <= 100 ? x : null;
   };
-  let aufschlag = 19;
-  try { const a = lese(localStorage.getItem('aufschlag') || ''); if (a != null) aufschlag = a; } catch (e) { /* Speicher gesperrt */ }
+  let aufschlag = 19, eigen = false;                                 // eigen: selbst eingetragen, hier oder auf der Startseite
+  try { const a = lese(localStorage.getItem('aufschlag') || ''); if (a != null) { aufschlag = a; eigen = true; } } catch (e) { /* Speicher gesperrt */ }
   let dauer = 3;                                                     // Stunden, eingestellt auf der Startseite
   const leseDauer = () => { try { const l = parseInt(localStorage.getItem('dauer'), 10); dauer = l >= 1 && l <= 12 ? l : 3; } catch (e) { /* Speicher gesperrt */ } };
   const melden = text => { feld.setAttribute('aria-invalid', String(!!text)); document.getElementById('aufschlag-fehler').textContent = text; };
-  const zeige = () => { feld.value = aufschlag.toFixed(1).replace('.', ','); melden(''); };
+  const zeige = () => { feld.value = aufschlag.toFixed(1).replace('.', ','); document.getElementById('vorgabe').hidden = eigen; melden(''); };
   // Vorlagen bleiben lange im Einsatz: Ab Mitte Dezember gilt das Preisblatt des neuen Jahres
   const tag = () => new Date(Date.now() + 17 * 864e5).toISOString().slice(0, 10);
   const setze = () => {
@@ -24,10 +24,10 @@
   let bestaetigt = aufschlag;                                        // gilt, solange Falsches im Feld steht
   feld.addEventListener('input', () => {
     const x = lese(feld.value);
-    if (x != null) melden('');
+    if (x != null) { melden(''); eigen = document.getElementById('vorgabe').hidden = true; }
     aufschlag = x ?? bestaetigt;
     setze();
-    try { localStorage.setItem('aufschlag', String(aufschlag)); } catch (e) { /* Speicher gesperrt */ }
+    try { if (eigen) localStorage.setItem('aufschlag', String(aufschlag)); } catch (e) { /* Speicher gesperrt */ }
   });
   feld.addEventListener('focus', () => { if (lese(feld.value) != null) bestaetigt = aufschlag; requestAnimationFrame(() => feld.select()); });
   feld.addEventListener('change', () => { if (lese(feld.value) != null) { bestaetigt = aufschlag; zeige(); } else melden('Zahl von 0 bis 100'); });
